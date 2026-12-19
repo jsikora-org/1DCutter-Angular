@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { CutResult, Project, User } from './models';
+import { ALGORITHMS, AlgorithmId, CutResult, Project, User } from './models';
 
 /** Wszystko przez nginx (/api -> backend). Lokalnie ng serve proxy'uje /api na :8080 (proxy.conf.json). */
 export const API = '/api';
@@ -64,6 +64,12 @@ export function normalizeProject(p: Project): Project {
       stockPrice: num(s.stockPrice) ?? 0,
     })),
     cutOptions: {
+      algorithm: ALGORITHMS.some((a) => a.id === o.algorithm)
+        ? (o.algorithm as AlgorithmId)
+        : o.optionAlgo
+          ? 'LEGACY'
+          : 'FIRST_FIT',
+      optionWasteTolerance: num(o.optionWasteTolerance) ?? 5,
       optionStackResult: !!o.optionStackResult,
       optionSzrank: num(o.optionSzrank) ?? 0,
       optionPrice: !!o.optionPrice,

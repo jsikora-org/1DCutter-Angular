@@ -1,6 +1,6 @@
 @let p = store.project();
 
-<section class="head panel">
+<section class="head panel no-print">
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="head__name">
     <mat-label>Nazwa projektu</mat-label>
     <input matInput [value]="p.projectName" (input)="store.rename(text($event))" maxlength="80" />
@@ -36,7 +36,7 @@
 }
 
 <div class="layout">
-  <div class="inputs">
+  <div class="inputs no-print">
     <!-- SUROWIEC -->
     <section class="panel">
       <h2 class="panel__title">
@@ -116,12 +116,34 @@
       <mat-slide-toggle [checked]="p.cutOptions.optionPrice"
         (change)="store.updateOptions({ optionPrice: $event.checked })">Licz koszty</mat-slide-toggle>
 
-      <mat-slide-toggle [checked]="p.cutOptions.optionAlgo && store.loggedIn()" [disabled]="!store.loggedIn()"
-        [matTooltip]="store.loggedIn() ? '' : 'Dostępne po zalogowaniu'"
-        (change)="store.updateOptions({ optionAlgo: $event.checked })">Dokładniejszy algorytm (iteracje)</mat-slide-toggle>
+      <div class="algos" role="radiogroup" aria-label="Metoda rozkroju">
+        <span class="dim algos__title">Metoda rozkroju</span>
+        @for (a of algorithms; track a.id) {
+          @let locked = a.loggedOnly && !store.loggedIn();
+          <label class="algo" [class.algo--active]="p.cutOptions.algorithm === a.id && !locked" [class.algo--locked]="locked"
+            [matTooltip]="locked ? 'Dostępne po zalogowaniu' : ''">
+            <input type="radio" name="algorithm" [value]="a.id" [checked]="p.cutOptions.algorithm === a.id && !locked"
+              [disabled]="locked" (change)="store.updateOptions({ algorithm: a.id })" />
+            <span class="algo__text">
+              <span class="algo__name">{{ a.label }} @if (locked) { <mat-icon class="algo__lock">lock</mat-icon> }</span>
+              <span class="algo__desc dim">{{ a.description }}</span>
+            </span>
+          </label>
+        }
+      </div>
 
-      @if (p.cutOptions.optionAlgo && store.loggedIn()) {
-        <div class="iterations">
+      @if (store.loggedIn() && p.cutOptions.algorithm === 'MIN_PATTERNS') {
+        <div class="slider">
+          <span class="dim">Dopuszczalny dodatkowy materiał względem minimum: <b class="mono">{{ p.cutOptions.optionWasteTolerance }}%</b></span>
+          <mat-slider min="0" max="20" step="1" discrete>
+            <input matSliderThumb [value]="p.cutOptions.optionWasteTolerance"
+              (valueChange)="store.updateOptions({ optionWasteTolerance: $event })" />
+          </mat-slider>
+        </div>
+      }
+
+      @if (store.loggedIn() && p.cutOptions.algorithm === 'LEGACY') {
+        <div class="slider">
           <span class="dim">Iteracje: <b class="mono">{{ p.cutOptions.optionIterations }}</b></span>
           <mat-slider min="200" max="10000" step="200" discrete>
             <input matSliderThumb [value]="p.cutOptions.optionIterations"
@@ -137,6 +159,6 @@
     @if (store.calculating()) {
       <mat-progress-bar mode="indeterminate" />
     }
-    <app-results-view [result]="store.results()" [options]="p.cutOptions" />
+    <app-results-view [result]="store.results()" [project]="p" />
   </section>
 </div>

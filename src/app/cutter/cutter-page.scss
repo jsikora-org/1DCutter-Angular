@@ -128,13 +128,72 @@
   gap: 0.75rem;
 }
 
-.iterations {
+.slider {
   display: flex;
   flex-direction: column;
+  font-size: 0.85rem;
 
   mat-slider {
     width: 100%;
   }
+}
+
+.algos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.algos__title {
+  font-size: 0.8rem;
+}
+
+.algo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--oc-glass-border);
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+    accent-color: var(--oc-accent-cyan);
+  }
+
+  &--active {
+    border-color: var(--oc-accent-cyan);
+    background: var(--oc-field-bg);
+  }
+
+  &--locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.algo__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.algo__name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.algo__lock {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.algo__desc {
+  font-size: 0.78rem;
 }
 
 .results-panel {

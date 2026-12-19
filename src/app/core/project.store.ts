@@ -103,7 +103,9 @@ export class ProjectStore {
   }
 
   updateOptions(patch: Partial<CutOptions>): void {
-    this.update((p) => ({ ...p, cutOptions: { ...p.cutOptions, ...patch } }));
+    // optionAlgo zostaje dla zgodności ze starymi projektami (backend: brak algorithm -> optionAlgo)
+    const compat = patch.algorithm ? { optionAlgo: patch.algorithm === 'LEGACY' } : {};
+    this.update((p) => ({ ...p, cutOptions: { ...p.cutOptions, ...patch, ...compat } }));
   }
 
   // ---------- liczenie ----------

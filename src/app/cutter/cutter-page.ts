@@ -10,7 +10,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { NumInput } from '../core/num-input';
-import { ANON_MAX_CUTS, ANON_MAX_STOCK } from '../core/models';
+import { ALGORITHMS, ANON_MAX_CUTS, ANON_MAX_STOCK } from '../core/models';
 import { ProjectStore } from '../core/project.store';
 import { ProjectsDialog } from '../projects/projects-dialog';
 import { ResultsView } from './results-view';
@@ -40,6 +40,7 @@ export class CutterPage {
 
   protected readonly anonMaxStock = ANON_MAX_STOCK;
   protected readonly anonMaxCuts = ANON_MAX_CUTS;
+  protected readonly algorithms = ALGORITHMS;
 
   protected text(event: Event): string {
     return (event.target as HTMLInputElement).value;

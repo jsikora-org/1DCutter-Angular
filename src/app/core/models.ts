@@ -11,7 +11,28 @@ export interface StockUnit {
   stockPrice: number | null;
 }
 
+export type AlgorithmId = 'FIRST_FIT' | 'BEST_FIT' | 'MIN_WASTE' | 'MIN_PATTERNS' | 'LEGACY';
+
+export interface AlgorithmInfo {
+  id: AlgorithmId;
+  label: string;
+  description: string;
+  loggedOnly: boolean;
+}
+
+/** Musi się zgadzać z enumem Algorithm w backendzie. */
+export const ALGORITHMS: readonly AlgorithmInfo[] = [
+  { id: 'FIRST_FIT', label: 'Szybki (First Fit)', description: 'Od najdłuższych, każdy odcinek na pierwszy pręt, na który wejdzie.', loggedOnly: false },
+  { id: 'BEST_FIT', label: 'Best Fit', description: 'Każdy odcinek tam, gdzie zostanie najmniej miejsca; dobiera długość surowca.', loggedOnly: false },
+  { id: 'MIN_WASTE', label: 'Minimalny odpad', description: 'Optymalizacja (programowanie liniowe). Najmniej materiału, a przy cenach najniższy koszt.', loggedOnly: true },
+  { id: 'MIN_PATTERNS', label: 'Najmniej rozkrojów', description: 'Mało różnych wzorów cięcia (mniej przestawiania), odpad blisko minimum.', loggedOnly: true },
+  { id: 'LEGACY', label: 'Historyczny (iteracyjny)', description: 'Pierwszy autorski algorytm: losowe zamiany kolejności + First Fit.', loggedOnly: true },
+];
+
 export interface CutOptions {
+  algorithm: AlgorithmId;
+  /** MIN_PATTERNS: dopuszczalny dodatkowy materiał względem minimum [%]. */
+  optionWasteTolerance: number;
   optionStackResult: boolean;
   /** Szerokość rzazu (piły). */
   optionSzrank: number | null;
@@ -66,6 +87,12 @@ export interface CutResult {
   resultCostOveral: number;
   /** długość surowca -> ilość sztuk */
   resultNeededStock: Record<string, number>;
+  algorithm?: AlgorithmId;
+  patternCount?: number;
+  /** Dolna granica z LP (materiał albo koszt — lowerBoundKind). */
+  lowerBound?: number | null;
+  lowerBoundKind?: 'material' | 'cost' | null;
+  provenOptimal?: boolean | null;
 }
 
 export const MAX_PROJECTS = 5;
@@ -81,6 +108,14 @@ export function defaultProject(): Project {
       { cutLength: 260, cutPcs: 5 },
     ],
     stockList: [{ stockLength: 1000, stockPcs: 10, stockPrice: 0 }],
-    cutOptions: { optionStackResult: false, optionSzrank: 0, optionPrice: false, optionAlgo: false, optionIterations: 1000 },
+    cutOptions: {
+      algorithm: 'FIRST_FIT',
+      optionWasteTolerance: 5,
+      optionStackResult: false,
+      optionSzrank: 0,
+      optionPrice: false,
+      optionAlgo: false,
+      optionIterations: 1000,
+    },
   };
 }
