@@ -66,6 +66,9 @@
       <h2 class="panel__title">
         <mat-icon>content_cut</mat-icon> Odcinki do cięcia
         <span class="spacer"></span>
+        <button mat-button type="button" class="small" (click)="anglesOn.set(!anglesOn())" matTooltip="Cięcia pod kątem (np. 45° na ramy)">
+          <mat-icon>{{ showAngles() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Kąty
+        </button>
         <button mat-icon-button type="button" (click)="store.addCut()" [disabled]="!store.canAddCut()"
           [matTooltip]="store.canAddCut() ? 'Dodaj odcinek' : 'Bez konta: maks. ' + anonMaxCuts + ' pozycje'">
           <mat-icon>add</mat-icon>
@@ -73,13 +76,23 @@
       </h2>
 
       <div class="rows" (paste)="onPaste($event)">
-        <div class="row row--head dim"><span>Długość [{{ units.symbol() }}]</span><span>Ilość</span><span></span></div>
+        <div class="row row--head dim" [class.row--angles]="showAngles()">
+          <span>Długość [{{ units.symbol() }}]</span><span>Ilość</span>
+          @if (showAngles()) { <span matTooltip="Kąt cięcia lewego końca [°]">∠ L</span><span matTooltip="Kąt cięcia prawego końca [°]">∠ P</span> }
+          <span></span>
+        </div>
         @for (c of p.cutList; track $index; let i = $index) {
-          <div class="row" [attr.data-row]="i" (keydown.enter)="enter($event, i, p.cutList.length, 'cut')">
+          <div class="row" [class.row--angles]="showAngles()" [attr.data-row]="i" (keydown.enter)="enter($event, i, p.cutList.length, 'cut')">
             <input class="cell mono" inputmode="decimal" aria-label="Długość odcinka"
               [ocNum]="c.cutLength" [ocLength]="true" (ocNumChange)="store.updateCut(i, { cutLength: $event })" />
             <input class="cell mono" inputmode="numeric" aria-label="Ilość odcinków"
               [ocNum]="c.cutPcs" (ocNumChange)="store.updateCut(i, { cutPcs: $event })" />
+            @if (showAngles()) {
+              <input class="cell mono" inputmode="decimal" aria-label="Kąt lewego końca" placeholder="0"
+                [ocNum]="c.angleLeft ?? null" (ocNumChange)="store.updateCut(i, { angleLeft: clampAngle($event) })" />
+              <input class="cell mono" inputmode="decimal" aria-label="Kąt prawego końca" placeholder="0"
+                [ocNum]="c.angleRight ?? null" (ocNumChange)="store.updateCut(i, { angleRight: clampAngle($event) })" />
+            }
             <button mat-icon-button type="button" (click)="store.removeCut(i)" aria-label="Usuń odcinek"
               [disabled]="p.cutList.length === 1">
               <mat-icon>delete_outline</mat-icon>

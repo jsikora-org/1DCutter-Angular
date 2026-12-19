@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { CutResult, Project } from '../core/models';
 import { PrintService } from '../shared/print.service';
 import { UNIT_PIPES, UnitService } from '../core/units';
-import { cutPlan, pieceRows, stockRows, totals } from './summary';
+import { anglesFor, cutPlan, pieceRows, stockRows, totals } from './summary';
 
 /** Zestawienia 1D (surowiec, odcinki, lista cięć) — w dialogu i na wydruku. */
 @Component({
@@ -42,11 +42,12 @@ import { cutPlan, pieceRows, stockRows, totals } from './summary';
         <section>
           <h3>Odcinki</h3>
           <table class="tbl">
-            <thead><tr><th>Długość [{{ units.symbol() }}]</th><th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
+            <thead><tr><th>Długość [{{ units.symbol() }}]</th>@if (hasAngles()) { <th>Kąty</th> }<th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
             <tbody>
               @for (p of pieces(); track p.length) {
                 <tr [class.warn]="p.missing > 0">
                   <td class="mono">{{ p.length | len: 'bare' }}</td>
+                  @if (hasAngles()) { <td class="mono">@if (angles(p.length); as a) { ∠{{ a.left }}°/{{ a.right }}° } @else { — }</td> }
                   <td class="mono">{{ p.ordered }}</td>
                   <td class="mono"><b>{{ p.cut }}</b></td>
                   <td class="mono">{{ p.missing || '—' }}</td>
@@ -100,6 +101,12 @@ export class OneDDetails {
   protected readonly stock = computed(() => stockRows(this.result(), this.project()));
   protected readonly pieces = computed(() => pieceRows(this.result(), this.project()));
   protected readonly plan = computed(() => cutPlan(this.result(), this.kerf()));
+  protected readonly hasAngles = computed(() => this.project().cutList.some((c) => (c.angleLeft ?? 0) > 0 || (c.angleRight ?? 0) > 0));
+
+  protected angles(length: number) {
+    return anglesFor(this.project(), length);
+  }
+
   protected readonly t = computed(() => totals(this.result(), this.kerf(), this.project().cutOptions.optionMinOffcut));
 }
 

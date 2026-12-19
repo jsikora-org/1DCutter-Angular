@@ -144,3 +144,11 @@ export function label1D(p: Project, r: CutResult): string {
   const stock = p.stockList.map((s) => s.stockLength).filter(Boolean).join('/');
   return `${algo}${kerf} · surowiec ${stock}`;
 }
+
+/** Kąty cięcia dla długości (pierwsza pozycja listy o tej długości); null = proste końce. */
+export function anglesFor(project: Project, length: number): { left: number; right: number } | null {
+  const c = project.cutList.find((x) => x.cutLength !== null && Math.abs(x.cutLength - length) < 1e-6);
+  const left = c?.angleLeft ?? 0;
+  const right = c?.angleRight ?? 0;
+  return left || right ? { left, right } : null;
+}

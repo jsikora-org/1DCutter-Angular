@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -65,6 +65,16 @@ export class CutterPage {
   protected readonly anonMaxCuts = ANON_MAX_CUTS;
   protected readonly algorithms = ALGORITHMS;
   protected readonly templates = BAR_TEMPLATES.map((t) => ({ name: t.name, description: t.description }));
+
+  /** Kolumny kątów: włączone ręcznie albo gdy któryś odcinek ma kąt. */
+  protected readonly anglesOn = signal(false);
+  protected readonly showAngles = computed(
+    () => this.anglesOn() || this.store.project().cutList.some((c) => (c.angleLeft ?? 0) > 0 || (c.angleRight ?? 0) > 0),
+  );
+
+  protected clampAngle(v: number | null): number | null {
+    return v === null ? null : Math.min(75, Math.max(0, v));
+  }
 
   /** Metoda faktycznie używana (bez konta zaawansowane spadają do First Fit). */
   protected readonly effectiveAlgorithm = computed(() => {

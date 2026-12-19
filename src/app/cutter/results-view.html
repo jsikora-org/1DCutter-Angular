@@ -107,7 +107,7 @@
         </div>
         <div class="bar">
           @for (piece of bar.resultBarPieces; track $index) {
-            <div class="bar__piece" [style.width.%]="+piece.barWidthProc" [style.margin-right.%]="kerfPercent(bar)"
+            <div class="bar__piece" [style.width.%]="+piece.barWidthProc" [style.margin-right.%]="kerfPercent(bar)" [style.clip-path]="clip(piece.barText)"
               [matTooltip]="+piece.barText | len">
               <span>{{ +piece.barText | len: 'bare' }}</span>
             </div>

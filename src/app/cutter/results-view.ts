@@ -8,7 +8,7 @@ import { ALGORITHMS, CutResult, Project, ResultBar } from '../core/models';
 import { expandBars, groupRemaining, remainingPieceCount } from '../core/results';
 import { UNIT_PIPES, UnitService } from '../core/units';
 import { OneDDetailsData, OneDDetailsDialog } from './details';
-import { times, totals } from './summary';
+import { anglesFor, times, totals } from './summary';
 
 @Component({
   selector: 'app-results-view',
@@ -75,6 +75,15 @@ export class ResultsView {
 
   protected isUsable(bar: ResultBar): boolean {
     return this.minOffcut() > 0 && bar.freeSpaceOnStock >= this.minOffcut();
+  }
+
+  /** Skośne końce kawałka (trapez) dla cięć pod kątem; pasek ma 28 px wysokości. */
+  protected clip(barText: string): string | null {
+    const a = anglesFor(this.project(), Number(barText));
+    if (!a) return null;
+    const l = Math.round(28 * Math.tan((a.left * Math.PI) / 180));
+    const r = Math.round(28 * Math.tan((a.right * Math.PI) / 180));
+    return `polygon(${l}px 0, calc(100% - ${r}px) 0, 100% 100%, 0 100%)`;
   }
 
   protected openDetails(): void {
