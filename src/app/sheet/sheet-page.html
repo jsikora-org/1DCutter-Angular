@@ -175,6 +175,11 @@
       <mat-icon>bar_chart</mat-icon> Rozkrój
       <span class="spacer"></span>
       @if (store.results()) {
+        <a mat-button routerLink="warsztat" matTooltip="Lista cięć na tablet przy pile, z odhaczaniem">
+          <mat-icon>handyman</mat-icon> Warsztat
+        </a>
+      }
+      @if (store.results()) {
         <button mat-button type="button" (click)="openQuote()" matTooltip="Wycena dla klienta (PDF)">
           <mat-icon>request_quote</mat-icon> Wycena
         </button>

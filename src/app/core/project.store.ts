@@ -18,6 +18,7 @@ import { parseResults } from './results';
 import { UnitService, isUnit } from './units';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
+import { WorkshopProgress, parseProgress } from '../workshop/progress';
 import { EXPORT_HEADER_1D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
 import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } from '../shared/calc-history';
 import { label1D, metrics1D, times } from '../cutter/summary';
@@ -26,7 +27,7 @@ import { InventoryStore, Offcut, usage1D } from '../inventory/inventory.store';
 const OFFLINE_KEY = 'onedcutter-offline-project';
 const SAVE_DEBOUNCE_MS = 3000;
 
-export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'offline';
 
 /**
  * Jedyne źródło prawdy o edytowanym projekcie (zalogowany: projekt z serwera, anonimowy: localStorage).
@@ -91,6 +92,7 @@ export class ProjectStore {
     const flushNow = () => void this.flush();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
     window.addEventListener('pagehide', flushNow);
+    window.addEventListener('online', flushNow);
   }
 
   // ---------- edycja ----------
@@ -218,6 +220,13 @@ export class ProjectStore {
     }
   }
 
+  readonly progress = computed(() => parseProgress(this.project().workshopProgress));
+
+  /** Tryb warsztatowy: zmiana postępu (bez historii cofania; zapis jak każda zmiana, także offline). */
+  updateProgress(fn: (p: WorkshopProgress) => WorkshopProgress): void {
+    this.update((p) => ({ ...p, workshopProgress: JSON.stringify(fn(parseProgress(p.workshopProgress))) }), false);
+  }
+
   undo(): void {
     const prev = this.undoStack.undo(this.project());
     if (prev) this.update(() => prev, false);
@@ -330,6 +339,11 @@ export class ProjectStore {
   flush(): Promise<void> {
     clearTimeout(this.saveTimer);
     if (!this.dirty || !this.loggedIn()) return this.inflight;
+    if (!navigator.onLine) {
+      // bez sieci: zmiany czekają (dirty), wyślemy je po zdarzeniu 'online'
+      this.saveState.set('offline');
+      return this.inflight;
+    }
     this.dirty = false;
     const snapshot = this.project();
     this.saveState.set('saving');

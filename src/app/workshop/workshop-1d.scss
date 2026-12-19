@@ -1,0 +1,69 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 16px;
+  border: 2px solid var(--oc-glass-border);
+  background: var(--oc-glass-bg);
+  color: var(--oc-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &--current {
+    border-color: var(--oc-accent-cyan);
+    box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.2);
+  }
+
+  &--done {
+    opacity: 0.45;
+  }
+}
+
+.card__no {
+  font-size: 1.3rem;
+  font-weight: 700;
+  min-width: 3.5rem;
+}
+
+.card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.card__pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 1.35rem;
+
+  small {
+    font-size: 0.8rem;
+    color: var(--oc-warn);
+    margin-left: 0.2rem;
+  }
+}
+
+.same {
+  color: var(--oc-ok);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.card__check {
+  font-size: 34px;
+  width: 34px;
+  height: 34px;
+  color: var(--oc-accent-cyan);
+}

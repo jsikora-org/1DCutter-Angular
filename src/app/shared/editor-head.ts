@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 
-export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'offline';
 
 /** Wspólny pasek edytora 1D/2D: nazwa, zapis, cofnij/ponów, projekty, szablony, import/eksport, Oblicz. */
 @Component({
@@ -37,6 +37,7 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
             @case ('pending') { <mat-icon>edit</mat-icon> Zmiany… }
             @case ('saving') { <mat-icon>cloud_upload</mat-icon> Zapisywanie… }
             @case ('error') { <mat-icon>cloud_off</mat-icon> Błąd zapisu }
+            @case ('offline') { <mat-icon>wifi_off</mat-icon> Offline — zapiszę po połączeniu }
           }
         </span>
         <button mat-stroked-button type="button" (click)="projects.emit()" [disabled]="busy()">
@@ -87,6 +88,7 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
     .save-state mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .save-state--saved mat-icon { color: var(--oc-ok); }
     .save-state--error { color: #f43f5e; }
+    .save-state--offline { color: var(--oc-warn); }
     .tpl { display: flex; flex-direction: column; line-height: 1.25; }
     .shared { color: var(--oc-accent-cyan); }
     .tpl .dim { font-size: 0.8rem; }

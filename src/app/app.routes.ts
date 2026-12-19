@@ -14,6 +14,8 @@ function lastMode(): string {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: () => lastMode() },
   { path: '1d', loadComponent: () => import('./cutter/cutter-page').then((m) => m.CutterPage), title: 'Rozkrój 1D – Cutting Optimizer' },
+  { path: '1d/warsztat', loadComponent: () => import('./workshop/workshop-1d').then((m) => m.Workshop1D), title: 'Warsztat 1D – Cutting Optimizer' },
+  { path: '2d/warsztat', loadComponent: () => import('./workshop/workshop-2d').then((m) => m.Workshop2D), title: 'Warsztat 2D – Cutting Optimizer' },
   { path: '2d', loadComponent: () => import('./sheet/sheet-page').then((m) => m.SheetPage), title: 'Rozkrój 2D – Cutting Optimizer' },
   { path: 'share/:token', loadComponent: () => import('./share/share-page').then((m) => m.SharePage), title: 'Udostępniony projekt – Cutting Optimizer' },
   { path: 'login', loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage), title: 'Logowanie – Cutting Optimizer' },

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,6 +32,7 @@ import { ResultsView } from './results-view';
 @Component({
   selector: 'app-cutter-page',
   imports: [
+    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

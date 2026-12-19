@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,6 +33,7 @@ import { SheetStore } from './sheet.store';
 @Component({
   selector: 'app-sheet-page',
   imports: [
+    RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,

@@ -30,9 +30,14 @@ export class SheetSvg {
   readonly showNumbers = input(false);
   /** Wydruk: bez paska informacyjnego. */
   readonly printMode = input(false);
+  /** Tryb warsztatowy: wyróżnione cięcie (numer) i gotowe formatki (indeksy w layout.parts). */
+  readonly activeCut = input<number | null>(null);
+  readonly doneParts = input<ReadonlySet<number> | null>(null);
 
   readonly hover = output<number | null>();
   readonly pick = output<number>();
+  /** Kliknięta formatka jako indeks w layout.parts (tryb warsztatowy). */
+  readonly pickPlaced = output<number>();
 
   protected readonly id = `sheet${++uid}`;
   protected readonly hovered = signal<PlacedPart | null>(null);

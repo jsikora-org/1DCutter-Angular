@@ -1,0 +1,73 @@
+<section class="panel bar-top">
+  <a mat-icon-button routerLink="/2d" aria-label="Wróć do projektu"><mat-icon>arrow_back</mat-icon></a>
+  <h1>{{ store.project().projectName }}</h1>
+  <span class="spacer"></span>
+  <button mat-icon-button type="button" (click)="toggleAwake()" [matTooltip]="awake() ? 'Ekran nie gaśnie' : 'Nie wygaszaj ekranu'"
+    [attr.aria-pressed]="awake()"><mat-icon>{{ awake() ? 'light_mode' : 'bedtime' }}</mat-icon></button>
+  <button mat-icon-button type="button" (click)="reset()" matTooltip="Wyzeruj postęp" aria-label="Wyzeruj"><mat-icon>restart_alt</mat-icon></button>
+</section>
+
+@if (!sheet()) {
+  <section class="panel dim">Najpierw policz rozkrój w projekcie.</section>
+} @else {
+  @let s = sheet()!;
+  <section class="panel">
+    <div class="progress">
+      <b class="mono">{{ doneParts() }} / {{ totalParts() }}</b> formatek
+      <div class="track"><div class="fill" [style.width.%]="(doneParts() / totalParts()) * 100"></div></div>
+      @if (doneParts() === totalParts()) { <span class="done-chip"><mat-icon>task_alt</mat-icon> Gotowe!</span> }
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="nav">
+      <button mat-stroked-button type="button" class="big-btn" (click)="goSheet(index() - 1)" [disabled]="index() === 0">
+        <mat-icon>chevron_left</mat-icon> Płyta
+      </button>
+      <div class="nav__title">
+        <b>Płyta {{ s.no }} / {{ sheets().length }}</b>
+        <span class="dim">{{ s.layout.name ?? 'Płyta' }} {{ s.layout.length | len: 'bare' }} × {{ s.layout.width | len }}</span>
+        @if (sheetComplete()) { <span class="done-chip"><mat-icon>check_circle</mat-icon> gotowa</span> }
+      </div>
+      <button mat-stroked-button type="button" class="big-btn" (click)="goSheet(index() + 1)" [disabled]="index() === sheets().length - 1">
+        Płyta <mat-icon iconPositionEnd>chevron_right</mat-icon>
+      </button>
+    </div>
+
+    <app-sheet-svg [layout]="s.layout" [parts]="store.project().parts" [showNumbers]="true" [showCuts]="!!s.layout.cuts"
+      [activeCut]="currentCut()?.order ?? null" [doneParts]="sheetDone()" (pickPlaced)="tapPart($event)" />
+
+    @if (cuts().length > 0) {
+      <div class="cutstep">
+        <button mat-flat-button type="button" class="big-btn" (click)="step(-1)" [disabled]="cut() === 1" aria-label="Poprzednie cięcie">
+          <mat-icon>skip_previous</mat-icon>
+        </button>
+        <div class="cutstep__text">
+          <b>Cięcie {{ cut() }} / {{ cuts().length }}</b>
+          @if (currentCut(); as c) { <span>{{ describe(c) }}</span> }
+        </div>
+        <button mat-flat-button type="button" class="big-btn" (click)="step(1)" [disabled]="cut() === cuts().length" aria-label="Następne cięcie">
+          <mat-icon>skip_next</mat-icon>
+        </button>
+      </div>
+    } @else {
+      <p class="dim">Układ swobodny (CNC) — bez kolejności cięć piłą.</p>
+    }
+
+    <p class="dim tip">Dotknij formatki na rysunku albo na liście, żeby oznaczyć ją jako wyciętą.</p>
+    <div class="parts">
+      @for (p of s.layout.parts; track $index; let i = $index) {
+        <button type="button" class="part" [class.part--done]="sheetDone().has(i)" (click)="tapPart(i)" [attr.aria-pressed]="sheetDone().has(i)">
+          <span class="swatch" [style.background]="color(p.partIndex)">{{ p.partIndex + 1 }}</span>
+          <span>{{ p.name ?? 'Formatka ' + (p.partIndex + 1) }}</span>
+          <span class="mono">{{ p.length | len: 'bare' }} × {{ p.width | len: 'bare' }}</span>
+          <mat-icon>{{ sheetDone().has(i) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+        </button>
+      }
+    </div>
+
+    <button mat-flat-button type="button" class="big-btn finish" (click)="finishSheet()">
+      <mat-icon>done_all</mat-icon> Płyta gotowa — następna
+    </button>
+  </section>
+}

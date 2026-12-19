@@ -108,3 +108,20 @@
   stroke: #fff;
   stroke-width: 4;
 }
+
+.part--done .part__body {
+  fill: #475569 !important;
+  fill-opacity: 0.35;
+}
+
+.part--done .part__label {
+  opacity: 0.5;
+}
+
+.cut--active {
+  stroke: #facc15;
+}
+
+.cut--past {
+  opacity: 0.25;
+}

@@ -7,6 +7,7 @@ import { ProjectStore } from '../core/project.store';
 import { EXPORT_HEADER_2D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
+import { WorkshopProgress, parseProgress } from '../workshop/progress';
 import { InventoryStore, Offcut } from '../inventory/inventory.store';
 import { UnitService } from '../core/units';
 import {
@@ -29,7 +30,7 @@ import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } fr
 const OFFLINE_KEY = 'onedcutter-offline-sheet-project';
 const SAVE_DEBOUNCE_MS = 3000;
 
-export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'offline';
 
 /**
  * Stan edytowanego projektu 2D — ta sama zasada co ProjectStore (1D): jedyne źródło prawdy, zapis z debounce,
@@ -78,6 +79,7 @@ export class SheetStore {
     const flushNow = () => void this.flush();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
     window.addEventListener('pagehide', flushNow);
+    window.addEventListener('online', flushNow);
   }
 
   // ---------- edycja ----------
@@ -218,6 +220,13 @@ export class SheetStore {
     }
   }
 
+  readonly progress = computed(() => parseProgress(this.project().workshopProgress));
+
+  /** Tryb warsztatowy: zmiana postępu (bez historii cofania; zapis jak każda zmiana, także offline). */
+  updateProgress(fn: (p: WorkshopProgress) => WorkshopProgress): void {
+    this.update((p) => ({ ...p, workshopProgress: JSON.stringify(fn(parseProgress(p.workshopProgress))) }), false);
+  }
+
   undo(): void {
     const prev = this.undoStack.undo(this.project());
     if (prev) this.update(() => prev, false);
@@ -324,6 +333,11 @@ export class SheetStore {
   flush(): Promise<void> {
     clearTimeout(this.saveTimer);
     if (!this.dirty || !this.loggedIn()) return this.inflight;
+    if (!navigator.onLine) {
+      // bez sieci: zmiany czekają (dirty), wyślemy je po zdarzeniu 'online'
+      this.saveState.set('offline');
+      return this.inflight;
+    }
     this.dirty = false;
     const snapshot = this.project();
     this.saveState.set('saving');

@@ -47,6 +47,11 @@ export class App {
   protected async logout(): Promise<void> {
     await this.saves.flushAll();
     this.auth.logout();
+    // dane API z cache service workera (tryb offline) nie mogą zostać dla następnej osoby na tym urządzeniu
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.includes('ngsw') && k.includes('data')).map((k) => caches.delete(k)));
+    }
     this.router.navigate(['/']);
   }
 }

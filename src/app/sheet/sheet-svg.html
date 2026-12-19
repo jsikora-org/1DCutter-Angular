@@ -47,7 +47,8 @@
 
   @for (p of l.parts; track $index) {
     <g class="part" [class.part--dim]="highlighted() !== null && highlighted() !== p.partIndex"
-      [class.part--hl]="highlighted() === p.partIndex" (mouseenter)="enter(p)" (mouseleave)="leave()" (click)="pick.emit(p.partIndex)">
+      [class.part--hl]="highlighted() === p.partIndex" [class.part--done]="doneParts()?.has($index)"
+      (mouseenter)="enter(p)" (mouseleave)="leave()" (click)="pick.emit(p.partIndex); pickPlaced.emit($index)">
       <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width" [attr.fill]="color(p.partIndex)"
         class="part__body" [attr.stroke-width]="stroke()" />
       @if (source(p)?.grain) {
@@ -67,8 +68,10 @@
 
   @if (showCuts() && l.cuts) {
     @for (c of l.cuts; track c.order) {
-      <line [attr.x1]="c.x1" [attr.y1]="c.y1" [attr.x2]="c.x2" [attr.y2]="c.y2" class="cut" [attr.stroke-width]="stroke() * 1.5" />
-      <text [attr.x]="(c.x1 + c.x2) / 2" [attr.y]="(c.y1 + c.y2) / 2" [attr.font-size]="fontSize() * 0.7" class="cut__label"
+      <line [attr.x1]="c.x1" [attr.y1]="c.y1" [attr.x2]="c.x2" [attr.y2]="c.y2" class="cut"
+        [class.cut--active]="activeCut() === c.order" [class.cut--past]="activeCut() !== null && c.order < activeCut()!"
+        [attr.stroke-width]="stroke() * (activeCut() === c.order ? 5 : 1.5)" />
+      <text [attr.x]="(c.x1 + c.x2) / 2" [attr.y]="(c.y1 + c.y2) / 2" [attr.font-size]="fontSize() * (activeCut() === c.order ? 1.1 : 0.7)" class="cut__label"
         dominant-baseline="central" text-anchor="middle">{{ c.order }}</text>
     }
   }
