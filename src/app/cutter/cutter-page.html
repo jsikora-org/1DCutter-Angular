@@ -1,0 +1,142 @@
+@let p = store.project();
+
+<section class="head panel">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="head__name">
+    <mat-label>Nazwa projektu</mat-label>
+    <input matInput [value]="p.projectName" (input)="store.rename(text($event))" maxlength="80" />
+  </mat-form-field>
+
+  @if (store.loggedIn()) {
+    <span class="save-state save-state--{{ store.saveState() }}">
+      @switch (store.saveState()) {
+        @case ('saved') { <mat-icon>cloud_done</mat-icon> Zapisano }
+        @case ('pending') { <mat-icon>edit</mat-icon> Zmiany… }
+        @case ('saving') { <mat-icon>cloud_upload</mat-icon> Zapisywanie… }
+        @case ('error') { <mat-icon>cloud_off</mat-icon> Błąd zapisu }
+      }
+    </span>
+    <button mat-stroked-button type="button" (click)="openProjects()" [disabled]="store.busy()">
+      <mat-icon>folder_open</mat-icon> Projekty ({{ store.projects().length }})
+    </button>
+  } @else {
+    <span class="dim hint">
+      <mat-icon>info</mat-icon>
+      Bez konta projekt zostaje w tej przeglądarce. <a routerLink="/register">Załóż konto</a>, żeby mieć do 5 projektów i więcej pozycji.
+    </span>
+  }
+
+  <button mat-flat-button type="button" class="head__calc" (click)="store.calculate()"
+    [disabled]="store.calculating() || store.loading()">
+    <mat-icon>play_arrow</mat-icon> Oblicz
+  </button>
+</section>
+
+@if (store.loading() || store.busy()) {
+  <mat-progress-bar mode="indeterminate" class="loading" />
+}
+
+<div class="layout">
+  <div class="inputs">
+    <!-- SUROWIEC -->
+    <section class="panel">
+      <h2 class="panel__title">
+        <mat-icon>inventory_2</mat-icon> Surowiec
+        <span class="spacer"></span>
+        <button mat-icon-button type="button" (click)="store.addStock()" [disabled]="!store.canAddStock()"
+          [matTooltip]="store.canAddStock() ? 'Dodaj surowiec' : 'Bez konta: maks. ' + anonMaxStock + ' rodzaj surowca'">
+          <mat-icon>add</mat-icon>
+        </button>
+      </h2>
+
+      <div class="rows">
+        <div class="row row--head dim" [class.row--price]="p.cutOptions.optionPrice">
+          <span>Długość</span><span>Ilość</span>
+          @if (p.cutOptions.optionPrice) { <span>Cena / szt.</span> }
+          <span></span>
+        </div>
+        @for (s of p.stockList; track $index; let i = $index) {
+          <div class="row" [class.row--price]="p.cutOptions.optionPrice">
+            <input class="cell mono" inputmode="decimal" aria-label="Długość surowca"
+              [ocNum]="s.stockLength" (ocNumChange)="store.updateStock(i, { stockLength: $event })" />
+            <input class="cell mono" inputmode="numeric" aria-label="Ilość surowca"
+              [ocNum]="s.stockPcs" (ocNumChange)="store.updateStock(i, { stockPcs: $event })" />
+            @if (p.cutOptions.optionPrice) {
+              <input class="cell mono" inputmode="decimal" aria-label="Cena za sztukę"
+                [ocNum]="s.stockPrice" (ocNumChange)="store.updateStock(i, { stockPrice: $event })" />
+            }
+            <button mat-icon-button type="button" (click)="store.removeStock(i)" aria-label="Usuń surowiec"
+              [disabled]="p.stockList.length === 1">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- ODCINKI -->
+    <section class="panel">
+      <h2 class="panel__title">
+        <mat-icon>content_cut</mat-icon> Odcinki do cięcia
+        <span class="spacer"></span>
+        <button mat-icon-button type="button" (click)="store.addCut()" [disabled]="!store.canAddCut()"
+          [matTooltip]="store.canAddCut() ? 'Dodaj odcinek' : 'Bez konta: maks. ' + anonMaxCuts + ' pozycje'">
+          <mat-icon>add</mat-icon>
+        </button>
+      </h2>
+
+      <div class="rows">
+        <div class="row row--head dim"><span>Długość</span><span>Ilość</span><span></span></div>
+        @for (c of p.cutList; track $index; let i = $index) {
+          <div class="row">
+            <input class="cell mono" inputmode="decimal" aria-label="Długość odcinka"
+              [ocNum]="c.cutLength" (ocNumChange)="store.updateCut(i, { cutLength: $event })" />
+            <input class="cell mono" inputmode="numeric" aria-label="Ilość odcinków"
+              [ocNum]="c.cutPcs" (ocNumChange)="store.updateCut(i, { cutPcs: $event })" />
+            <button mat-icon-button type="button" (click)="store.removeCut(i)" aria-label="Usuń odcinek"
+              [disabled]="p.cutList.length === 1">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- USTAWIENIA -->
+    <section class="panel options">
+      <h2 class="panel__title"><mat-icon>tune</mat-icon> Ustawienia</h2>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Szerokość rzazu (piły)</mat-label>
+        <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionSzrank" (ocNumChange)="store.updateOptions({ optionSzrank: $event })" />
+      </mat-form-field>
+
+      <mat-slide-toggle [checked]="p.cutOptions.optionStackResult"
+        (change)="store.updateOptions({ optionStackResult: $event.checked })">Grupuj identyczne pręty</mat-slide-toggle>
+
+      <mat-slide-toggle [checked]="p.cutOptions.optionPrice"
+        (change)="store.updateOptions({ optionPrice: $event.checked })">Licz koszty</mat-slide-toggle>
+
+      <mat-slide-toggle [checked]="p.cutOptions.optionAlgo && store.loggedIn()" [disabled]="!store.loggedIn()"
+        [matTooltip]="store.loggedIn() ? '' : 'Dostępne po zalogowaniu'"
+        (change)="store.updateOptions({ optionAlgo: $event.checked })">Dokładniejszy algorytm (iteracje)</mat-slide-toggle>
+
+      @if (p.cutOptions.optionAlgo && store.loggedIn()) {
+        <div class="iterations">
+          <span class="dim">Iteracje: <b class="mono">{{ p.cutOptions.optionIterations }}</b></span>
+          <mat-slider min="200" max="10000" step="200" discrete>
+            <input matSliderThumb [value]="p.cutOptions.optionIterations"
+              (valueChange)="store.updateOptions({ optionIterations: $event })" />
+          </mat-slider>
+        </div>
+      }
+    </section>
+  </div>
+
+  <section class="panel results-panel">
+    <h2 class="panel__title"><mat-icon>bar_chart</mat-icon> Wyniki</h2>
+    @if (store.calculating()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <app-results-view [result]="store.results()" [options]="p.cutOptions" />
+  </section>
+</div>

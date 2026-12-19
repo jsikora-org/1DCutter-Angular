@@ -1,0 +1,90 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { CutResult, Project, User } from './models';
+
+/** Wszystko przez nginx (/api -> backend). Lokalnie ng serve proxy'uje /api na :8080 (proxy.conf.json). */
+export const API = '/api';
+
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  login(username: string, password: string): Observable<string> {
+    return this.http.post<{ jwtToken: string }>(`${API}/user/auth`, { username, password }).pipe(map((r) => r.jwtToken));
+  }
+
+  register(username: string, password: string, email: string): Observable<unknown> {
+    return this.http.post(`${API}/user/register`, { username, password, email });
+  }
+
+  me(): Observable<User> {
+    return this.http.get<User>(`${API}/user`).pipe(map(normalizeUser));
+  }
+
+  updateUser(patch: { phone?: string; website?: string; activeProjectId?: number }): Observable<User> {
+    return this.http.patch<User>(`${API}/user`, patch).pipe(map(normalizeUser));
+  }
+
+  saveProject(project: Project): Observable<unknown> {
+    return this.http.patch(`${API}/user/project/${project.id}`, project);
+  }
+
+  addProject(): Observable<Project> {
+    return this.http.post<Project>(`${API}/user/project`, null).pipe(map(normalizeProject));
+  }
+
+  removeProject(id: number): Observable<unknown> {
+    return this.http.delete(`${API}/user/project/${id}`);
+  }
+
+  calculate(project: Project, loggedIn: boolean): Observable<CutResult> {
+    return this.http.post<CutResult>(`${API}/${loggedIn ? 'cut' : 'cutfree'}`, project);
+  }
+}
+
+const num = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export function normalizeProject(p: Project): Project {
+  const o = p.cutOptions ?? ({} as Project['cutOptions']);
+  return {
+    id: p.id,
+    projectName: p.projectName ?? 'Projekt',
+    projectCreated: p.projectCreated,
+    projectModified: p.projectModified,
+    projectResults: p.projectResults ?? null,
+    cutList: (p.cutList ?? []).map((c) => ({ cutLength: num(c.cutLength), cutPcs: num(c.cutPcs) })),
+    stockList: (p.stockList ?? []).map((s) => ({
+      stockLength: num(s.stockLength),
+      stockPcs: num(s.stockPcs),
+      stockPrice: num(s.stockPrice) ?? 0,
+    })),
+    cutOptions: {
+      optionStackResult: !!o.optionStackResult,
+      optionSzrank: num(o.optionSzrank) ?? 0,
+      optionPrice: !!o.optionPrice,
+      optionAlgo: !!o.optionAlgo,
+      optionIterations: num(o.optionIterations) ?? 1000,
+    },
+  };
+}
+
+function normalizeUser(u: User): User {
+  return {
+    ...u,
+    activeProjectModel: normalizeProject(u.activeProjectModel),
+    savedProjectModels: (u.savedProjectModels ?? []).map(normalizeProject),
+  };
+}
+
+/** Komunikat błędu z backendu ({message}) albo ogólny. */
+export function errorMessage(err: unknown, fallback = 'Coś poszło nie tak. Spróbuj ponownie.'): string {
+  const e = err as { error?: { message?: string }; status?: number };
+  if (e?.error?.message) return e.error.message;
+  if (e?.status === 0) return 'Brak połączenia z serwerem.';
+  return fallback;
+}

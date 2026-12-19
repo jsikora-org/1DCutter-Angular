@@ -1,0 +1,84 @@
+@let r = result();
+
+@if (!r) {
+  <div class="empty dim">
+    <mat-icon>straighten</mat-icon>
+    <p>Wpisz surowiec i odcinki, potem kliknij <b>Oblicz</b>.</p>
+  </div>
+} @else {
+  <div class="stats">
+    <div class="stat">
+      <span class="stat__label">Potrzebny surowiec</span>
+      <span class="stat__value mono">{{ barCount() }} szt.</span>
+      <span class="stat__sub dim">
+        @for (s of neededStock(); track s.length) {
+          <span class="mono">{{ s.count }} × {{ s.length | number: '1.0-2' }}</span>
+        }
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Odpad</span>
+      <span class="stat__value mono">{{ r.resultWasteProcent | number: '1.1-2' }}%</span>
+      <span class="stat__sub dim mono">{{ r.resultWaste | number: '1.0-2' }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat__label">Cięcia</span>
+      <span class="stat__value mono">{{ r.resultCutCount | number }}</span>
+      <span class="stat__sub dim">{{ patterns() }} {{ patterns() === 1 ? 'wzór' : 'wzorów' }} cięcia</span>
+    </div>
+    @if (options().optionPrice) {
+      <div class="stat">
+        <span class="stat__label">Koszt surowca</span>
+        <span class="stat__value mono">{{ r.resultCostOveral | number: '1.2-2' }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="usage" [matTooltip]="'Wykorzystanie ' + (r.resultUsedProcent | number: '1.1-2') + '%, odpad ' + (r.resultWasteProcent | number: '1.1-2') + '%'">
+    <div class="usage__used" [style.width.%]="r.resultUsedProcent"></div>
+    <div class="usage__waste" [style.width.%]="r.resultWasteProcent"></div>
+  </div>
+
+  @if (remainingCount() > 0) {
+    <div class="alert alert--warn">
+      <mat-icon>warning</mat-icon>
+      <div>
+        <b>Nie wszystko się zmieściło</b> — brakuje surowca na {{ remainingCount() }}
+        {{ remainingCount() === 1 ? 'odcinek' : 'odcinków' }}:
+        <span class="chips">
+          @for (g of remaining(); track $index) {
+            <span class="chip mono">{{ pieceLabel(g.pieces) }}@if (g.count > 1) { × {{ g.count }}}</span>
+          }
+        </span>
+      </div>
+    </div>
+  } @else {
+    <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> Wszystkie odcinki zmieściły się na surowcu.</div>
+  }
+
+  <h3 class="bars-title dim">Rozkrój {{ grouped() ? '(zgrupowane identyczne pręty)' : '' }}</h3>
+  <div class="bars">
+    @for (bar of bars(); track $index) {
+      <div class="bar-row">
+        <div class="bar-label mono">
+          @if (grouped()) { <b>{{ bar.stackCount }}×</b> }
+          <span class="dim">{{ bar.onStockLength | number: '1.0-2' }}</span>
+        </div>
+        <div class="bar">
+          @for (piece of bar.resultBarPieces; track $index) {
+            <div class="bar__piece" [style.width.%]="+piece.barWidthProc" [style.margin-right.%]="kerfPercent(bar)"
+              [matTooltip]="piece.barText">
+              <span>{{ piece.barText }}</span>
+            </div>
+          }
+          @if (bar.freeSpaceOnStock > 0) {
+            <div class="bar__waste" [style.width.%]="wastePercent(bar)"
+              [matTooltip]="'Odpad: ' + (bar.freeSpaceOnStock | number: '1.0-2')">
+              <span>{{ bar.freeSpaceOnStock | number: '1.0-2' }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}

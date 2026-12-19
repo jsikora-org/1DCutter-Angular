@@ -1,109 +1,98 @@
+@use './theme';
 
-// Custom Theming for Angular Material
-// For more information: https://material.angular.io/guide/theming
-@use '@angular/material' as mat;
-// Plus imports for other components in your app.
+:root {
+  --oc-gradient-accent: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #22d3ee 100%);
+  --oc-gradient-bg: radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.35), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.25), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(236, 72, 153, 0.18), transparent 50%),
+    #0b0b14;
+  --oc-glass-bg: rgba(255, 255, 255, 0.05);
+  --oc-glass-border: rgba(255, 255, 255, 0.12);
+  --oc-glass-blur: blur(16px);
+  --oc-font-display: 'Space Grotesk', 'Helvetica Neue', sans-serif;
+  --oc-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --oc-accent-cyan: #22d3ee;
 
-// Include the common styles for Angular Material. We include this here so that you only
-// have to load a single css file for Angular Material in your app.
-// Be sure that you only ever include this mixin once!
-// TODO(v15): As of v15 mat.legacy-core no longer includes default typography styles.
-//  The following line adds:
-//    1. Default typography styles for all components
-//    2. Styles for typography hierarchy classes (e.g. .mat-headline-1)
-//  If you specify typography styles for the components you use elsewhere, you should delete this line.
-//  If you don't need the default component typographies but still want the hierarchy styles,
-//  you can delete this line and instead use:
-//    `@include mat.legacy-typography-hierarchy(mat.define-legacy-typography-config());`
-@include mat.all-legacy-component-typographies();
-@include mat.legacy-core();
+  --oc-text: #f1f0f7;
+  --oc-text-dim: #b8b6c8;
+  --oc-field-bg: rgba(255, 255, 255, 0.05);
 
-// Define the palettes for your theme using the Material Design palettes available in palette.scss
-// (imported above). For each palette, you can optionally specify a default, lighter, and darker
-// hue. Available color palettes: https://material.io/design/color/
-$OneDCutter-A-primary: mat.define-palette(mat.$indigo-palette);
-$OneDCutter-A-accent: mat.define-palette(mat.$pink-palette, A200, A100, A400);
+  /* Paski rozkroju */
+  --oc-piece-bg: linear-gradient(180deg, #8b5cf6, #7c3aed);
+  --oc-piece-text: #fff;
+  --oc-piece-border: rgba(11, 11, 20, 0.85);
+  --oc-waste-bg: repeating-linear-gradient(135deg, rgba(251, 191, 36, 0.55) 0 6px, rgba(251, 191, 36, 0.3) 6px 12px);
+  --oc-waste-text: #fde68a;
+  --oc-missing-bg: linear-gradient(180deg, #f43f5e, #e11d48);
+  --oc-track-bg: rgba(255, 255, 255, 0.06);
+  --oc-ok: #22c55e;
+  --oc-warn: #f59e0b;
+}
 
-// The warn palette is optional (defaults to red).
-$OneDCutter-A-warn: mat.define-palette(mat.$red-palette);
+html.light-theme {
+  --oc-gradient-bg: radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.18), transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.16), transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(236, 72, 153, 0.1), transparent 50%),
+    #f7f6fb;
+  --oc-glass-bg: rgba(255, 255, 255, 0.65);
+  --oc-glass-border: rgba(20, 16, 40, 0.1);
+  --oc-accent-cyan: #0891b2;
+  --oc-text: #1c1b29;
+  --oc-text-dim: #5b5970;
+  --oc-field-bg: rgba(20, 16, 40, 0.05);
+  --oc-piece-border: rgba(255, 255, 255, 0.9);
+  --oc-waste-text: #92400e;
+  --oc-track-bg: rgba(20, 16, 40, 0.06);
+}
 
-// Create the theme object. A theme consists of configurations for individual
-// theming systems such as "color" or "typography".
-$OneDCutter-A-theme: mat.define-light-theme((
-  color: (
-    primary: $OneDCutter-A-primary,
-    accent: $OneDCutter-A-accent,
-    warn: $OneDCutter-A-warn,
-  )
-));
-
-// Include theme styles for core and each component used in your app.
-// Alternatively, you can import and @include the theme mixins for each component
-// that you are using.
-@include mat.all-legacy-component-themes($OneDCutter-A-theme);
-
-/* You can add global styles to this file, and also import other style files */
-
-html {
+html,
+body {
   height: 100%;
 }
 
 body {
-  position: relative;
   margin: 0;
-  padding-bottom: 4rem;
-  min-height: 100%;
+  font-family: var(--oc-font-display);
+  background: var(--oc-gradient-bg);
+  background-attachment: fixed;
+  color: var(--oc-text);
+  min-height: 100vh;
 }
 
-@import '@angular/material/theming';
-// TODO(v15): As of v15 mat.legacy-core no longer includes default typography styles.
-//  The following line adds:
-//    1. Default typography styles for all components
-//    2. Styles for typography hierarchy classes (e.g. .mat-headline-1)
-//  If you specify typography styles for the components you use elsewhere, you should delete this line.
-//  If you don't need the default component typographies but still want the hierarchy styles,
-//  you can delete this line and instead use:
-//    `@include mat.legacy-typography-hierarchy(mat.define-legacy-typography-config());`
-@include mat.all-legacy-component-typographies();
-@include mat.legacy-core();
-
-$mat-primary-scheme: (
-  100: #d9dee8,
-  500: #2c567b,
-  700: #2c567b,
-  contrast: (
-    100: rgba(0,0,0,0.87),
-    500: #ffffff,
-    700: #ffffff,
-  )
-);
-$mat-accent-scheme: (
-  100: #d99736,
-  500: #d99736,
-  700: #593a88,
-  contrast: (
-    100: rgba(0,0,0,0.87),
-    500: rgba(255,255,255,0.87),
-    700: #ffffff,
-  )
-);
-
-$mat-primary-palette: mat.define-palette($mat-primary-scheme);
-$mat-accent-palette: mat.define-palette($mat-accent-scheme);
-
-$app-light-theme: mat.define-light-theme($mat-primary-palette, $mat-accent-palette);
-$app-dark-theme: mat.define-dark-theme($mat-primary-palette, $mat-accent-palette);
-
-//@include angular-material-theme($app-dark-theme);
-
-.light-mode{
-  @include mat.all-legacy-component-themes($app-light-theme);
+/* Szklany panel — wspólny dla sekcji formularza i wyników. */
+.panel {
+  border-radius: 18px;
+  background: var(--oc-glass-bg);
+  border: 1px solid var(--oc-glass-border);
+  backdrop-filter: var(--oc-glass-blur);
+  -webkit-backdrop-filter: var(--oc-glass-blur);
+  padding: 1rem 1.25rem;
+  box-sizing: border-box;
 }
-// following section is for dark mode.
-// use appropriate class name for darkMode
 
-.dark-mode{
-  @include mat.all-legacy-component-themes($app-dark-theme);
+.panel__title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+
+  mat-icon {
+    color: var(--oc-accent-cyan);
+  }
 }
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+.dim {
+  color: var(--oc-text-dim);
+}
+
+.mono {
+  font-family: var(--oc-font-mono);
+}
+
+/* Przycisk filled — gradient zamiast płaskiego primary, jak w B2B-calculator. */
+.mat-mdc-unelevated-button:not(:disabled) {
+  background: var(--oc-gradient-accent) !important;
+  color: #fff !important;
+}

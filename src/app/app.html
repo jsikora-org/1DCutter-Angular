@@ -1,0 +1,35 @@
+<div class="page">
+  <header class="topbar">
+    <a class="brand" routerLink="/">
+      <mat-icon>straighten</mat-icon>
+      <span>1D Cutting Optimizer</span>
+    </a>
+
+    <div class="topbar__actions">
+      <button mat-icon-button type="button" (click)="theme.toggle()"
+        [matTooltip]="theme.isLight() ? 'Tryb ciemny' : 'Tryb jasny'"
+        [attr.aria-label]="theme.isLight() ? 'Włącz tryb ciemny' : 'Włącz tryb jasny'">
+        <mat-icon>{{ theme.isLight() ? 'dark_mode' : 'light_mode' }}</mat-icon>
+      </button>
+
+      @if (auth.isLoggedIn()) {
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="userMenu">
+          <mat-icon>account_circle</mat-icon> {{ auth.username() }}
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="openProfile()"><mat-icon>person</mat-icon> Mój profil</button>
+          <button mat-menu-item type="button" (click)="logout()"><mat-icon>logout</mat-icon> Wyloguj</button>
+        </mat-menu>
+      } @else {
+        <a mat-button routerLink="/register">Załóż konto</a>
+        <a mat-flat-button routerLink="/login"><mat-icon>login</mat-icon> Zaloguj</a>
+      }
+    </div>
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+
+  <app-footer />
+</div>

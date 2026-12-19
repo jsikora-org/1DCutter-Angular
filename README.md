@@ -1,27 +1,22 @@
-# OneDCutterA
+# 1D Cutting Optimizer — frontend
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 12.2.0.
+Optymalizator rozkroju prętów/listew: rozkłada odcinki na dostępnym surowcu z minimalnym odpadem.
+Angular 21 (standalone, signals, zoneless) + Angular Material 3. Backend: [1DCutter-Back](https://github.com/jsikora-org/1DCutter-Back).
 
-## Development server
+Live: https://cutter.jsikora.uk/
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The app will automatically reload if you change any of the source files.
+## Dev
 
-## Code scaffolding
+```
+npm install
+npm start          # ng serve, /api proxy'owane na backend localhost:8080 (proxy.conf.json)
+```
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+## Struktura
 
-## Build
+- `core/project.store.ts` — jedyne źródło stanu projektu (edycja, zapis z debounce, liczenie, projekty)
+- `core/auth.service.ts` + `auth.interceptor.ts` — token JWT, wylogowanie po wygaśnięciu / 401
+- `cutter/` — ekran główny i widok wyników
+- `projects/`, `auth/` — dialog projektów, logowanie, rejestracja, profil
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
-
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+Deploy: push na `main` → `.github/workflows/deploy-prod-k3s.yml` (obraz nginx, `/api` → backend w klastrze).

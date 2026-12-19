@@ -1,0 +1,261 @@
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { firstValueFrom } from 'rxjs';
+import { Api, errorMessage } from './api';
+import { AuthService } from './auth.service';
+import {
+  ANON_MAX_CUTS,
+  ANON_MAX_STOCK,
+  CutOptions,
+  CutUnit,
+  MAX_PROJECTS,
+  Project,
+  StockUnit,
+  User,
+  defaultProject,
+} from './models';
+import { parseResults } from './results';
+
+const OFFLINE_KEY = 'onedcutter-offline-project';
+const SAVE_DEBOUNCE_MS = 800;
+
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+
+/**
+ * Jedyne źródło prawdy o edytowanym projekcie (zalogowany: projekt z serwera, anonimowy: localStorage).
+ *
+ * Przyczyny starych bugów "zmiany wracają do domyślnych", które ten serwis zastępuje:
+ * - opcje i formularz edytowały dwa RÓŻNE obiekty (komponenty wstrzykiwane jako osobne instancje),
+ * - opcje zapisywały się na nieistniejący endpoint,
+ * - każde otwarcie dialogu/logowanie pobierało użytkownika na nowo i nadpisywało niezapisane zmiany.
+ * Tutaj: każda zmiana idzie przez update(), zapis jest z debounce, a każda operacja, po której
+ * przeładowujemy dane z serwera, najpierw czeka na zapis (flush()). Odpowiedź z zapisu NIE nadpisuje
+ * lokalnego stanu, więc to, co użytkownik wpisał w trakcie zapisu, nie znika.
+ */
+@Injectable({ providedIn: 'root' })
+export class ProjectStore {
+  private readonly api = inject(Api);
+  private readonly auth = inject(AuthService);
+  private readonly snack = inject(MatSnackBar);
+
+  readonly project = signal<Project>(defaultProject());
+  readonly user = signal<User | null>(null);
+  readonly projects = signal<Project[]>([]);
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly calculating = signal(false);
+  readonly saveState = signal<SaveState>('saved');
+
+  readonly loggedIn = this.auth.isLoggedIn;
+  readonly results = computed(() => parseResults(this.project().projectResults));
+  readonly canAddStock = computed(() => this.loggedIn() || this.project().stockList.length < ANON_MAX_STOCK);
+  readonly canAddCut = computed(() => this.loggedIn() || this.project().cutList.length < ANON_MAX_CUTS);
+  readonly canAddProject = computed(() => this.projects().length < MAX_PROJECTS);
+  /** Pierwszy problem z danymi wejściowymi albo null. */
+  readonly validationError = computed(() => validate(this.project()));
+
+  private dirty = false;
+  private saveTimer?: ReturnType<typeof setTimeout>;
+  private inflight: Promise<void> = Promise.resolve();
+
+  constructor() {
+    // Zalogowanie/wylogowanie = wczytanie właściwego projektu (serwer albo localStorage).
+    effect(() => {
+      this.loggedIn();
+      untracked(() => void this.load());
+    });
+  }
+
+  // ---------- edycja ----------
+
+  rename(name: string): void {
+    this.update((p) => ({ ...p, projectName: name }));
+  }
+
+  addStock(): void {
+    if (!this.canAddStock()) return;
+    this.update((p) => ({ ...p, stockList: [...p.stockList, { stockLength: 1000, stockPcs: 1, stockPrice: 0 }] }));
+  }
+
+  updateStock(index: number, patch: Partial<StockUnit>): void {
+    this.update((p) => ({ ...p, stockList: p.stockList.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
+  }
+
+  removeStock(index: number): void {
+    this.update((p) => ({ ...p, stockList: p.stockList.filter((_, i) => i !== index) }));
+  }
+
+  addCut(): void {
+    if (!this.canAddCut()) return;
+    this.update((p) => ({ ...p, cutList: [...p.cutList, { cutLength: 100, cutPcs: 1 }] }));
+  }
+
+  updateCut(index: number, patch: Partial<CutUnit>): void {
+    this.update((p) => ({ ...p, cutList: p.cutList.map((c, i) => (i === index ? { ...c, ...patch } : c)) }));
+  }
+
+  removeCut(index: number): void {
+    this.update((p) => ({ ...p, cutList: p.cutList.filter((_, i) => i !== index) }));
+  }
+
+  updateOptions(patch: Partial<CutOptions>): void {
+    this.update((p) => ({ ...p, cutOptions: { ...p.cutOptions, ...patch } }));
+  }
+
+  // ---------- liczenie ----------
+
+  async calculate(): Promise<void> {
+    const problem = this.validationError();
+    if (problem) {
+      this.toast(problem);
+      return;
+    }
+    this.calculating.set(true);
+    try {
+      const result = await firstValueFrom(this.api.calculate(this.project(), this.loggedIn()));
+      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }));
+    } catch (e) {
+      this.toast(errorMessage(e, 'Nie udało się policzyć rozkroju.'));
+    } finally {
+      this.calculating.set(false);
+    }
+  }
+
+  // ---------- projekty (zalogowany) ----------
+
+  async switchTo(projectId: number): Promise<void> {
+    if (projectId === this.project().id) return;
+    await this.serverOp(async () => this.applyUser(await firstValueFrom(this.api.updateUser({ activeProjectId: projectId }))));
+  }
+
+  async addProject(): Promise<void> {
+    await this.serverOp(async () => {
+      await firstValueFrom(this.api.addProject());
+      this.applyUser(await firstValueFrom(this.api.me()));
+    });
+  }
+
+  async removeProject(projectId: number): Promise<void> {
+    await this.serverOp(async () => {
+      await firstValueFrom(this.api.removeProject(projectId));
+      this.applyUser(await firstValueFrom(this.api.me()));
+    });
+  }
+
+  async updateProfile(phone: string, website: string): Promise<boolean> {
+    try {
+      const u = await firstValueFrom(this.api.updateUser({ phone, website }));
+      this.user.set(u);
+      return true;
+    } catch (e) {
+      this.toast(errorMessage(e));
+      return false;
+    }
+  }
+
+  /** Wymusza zapis oczekujących zmian (przed przełączeniem projektu, wylogowaniem itp.). */
+  flush(): Promise<void> {
+    clearTimeout(this.saveTimer);
+    if (!this.dirty || !this.loggedIn()) return this.inflight;
+    this.dirty = false;
+    const snapshot = this.project();
+    this.saveState.set('saving');
+    this.inflight = this.inflight
+      .then(() => firstValueFrom(this.api.saveProject(snapshot)))
+      .then(() => {
+        if (!this.dirty) this.saveState.set('saved');
+        this.projects.update((list) => list.map((p) => (p.id === snapshot.id ? { ...snapshot } : p)));
+      })
+      .catch((e) => {
+        this.saveState.set('error');
+        this.toast(errorMessage(e, 'Nie udało się zapisać projektu.'));
+      });
+    return this.inflight;
+  }
+
+  // ---------- wewnętrzne ----------
+
+  private update(fn: (p: Project) => Project): void {
+    this.project.update(fn);
+    if (!this.loggedIn()) {
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify(this.project()));
+      return;
+    }
+    this.dirty = true;
+    this.saveState.set('pending');
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => void this.flush(), SAVE_DEBOUNCE_MS);
+  }
+
+  private async load(): Promise<void> {
+    clearTimeout(this.saveTimer);
+    this.dirty = false;
+    this.saveState.set('saved');
+    this.loading.set(true);
+    try {
+      if (this.loggedIn()) {
+        this.applyUser(await firstValueFrom(this.api.me()));
+      } else {
+        this.user.set(null);
+        this.projects.set([]);
+        this.project.set(readOffline());
+      }
+    } catch (e) {
+      // 401 obsługuje interceptor (wylogowanie -> ponowne load() w trybie anonimowym)
+      this.toast(errorMessage(e, 'Nie udało się wczytać projektu.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private applyUser(u: User): void {
+    this.user.set(u);
+    this.projects.set(u.savedProjectModels);
+    this.project.set(u.activeProjectModel);
+  }
+
+  private async serverOp(op: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    try {
+      await this.flush();
+      await op();
+    } catch (e) {
+      this.toast(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private toast(message: string): void {
+    this.snack.open(message, 'OK', { duration: 5000 });
+  }
+}
+
+function readOffline(): Project {
+  try {
+    const stored = localStorage.getItem(OFFLINE_KEY);
+    if (stored) {
+      const p = JSON.parse(stored) as Project;
+      if (Array.isArray(p.cutList) && Array.isArray(p.stockList) && p.cutOptions) {
+        return { ...defaultProject(), ...p, id: undefined };
+      }
+    }
+  } catch {
+    // uszkodzony wpis — start od domyślnego
+  }
+  return defaultProject();
+}
+
+function validate(p: Project): string | null {
+  if (p.stockList.length === 0) return 'Dodaj przynajmniej jeden surowiec.';
+  if (p.cutList.length === 0) return 'Dodaj przynajmniej jeden odcinek do cięcia.';
+  const positive = (v: number | null) => v !== null && v > 0;
+  if (p.stockList.some((s) => !positive(s.stockLength) || !positive(s.stockPcs))) {
+    return 'Długość i ilość surowca muszą być większe od zera.';
+  }
+  if (p.cutList.some((c) => !positive(c.cutLength) || !positive(c.cutPcs))) {
+    return 'Długość i ilość odcinków muszą być większe od zera.';
+  }
+  if ((p.cutOptions.optionSzrank ?? 0) < 0) return 'Szerokość rzazu nie może być ujemna.';
+  return null;
+}
