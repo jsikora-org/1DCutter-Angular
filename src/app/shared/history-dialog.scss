@@ -1,0 +1,88 @@
+.content {
+  min-width: min(620px, 85vw);
+}
+
+.hint {
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 12px;
+  border: 1px solid var(--oc-glass-border);
+
+  &--sel {
+    border-color: var(--oc-accent-cyan);
+  }
+}
+
+.item__check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--oc-accent-cyan);
+}
+
+.item__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  font-size: 0.78rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.cmp {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.88rem;
+
+  th,
+  td {
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--oc-glass-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 500;
+
+    span {
+      display: block;
+      font-size: 0.75rem;
+    }
+  }
+
+  td.best {
+    color: var(--oc-ok);
+    font-weight: 700;
+  }
+}
+
+.best-chip {
+  color: var(--oc-ok);
+  font-weight: 700;
+}

@@ -7,6 +7,8 @@ import { ProjectStore } from '../core/project.store';
 import { EXPORT_HEADER_2D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
+import { InventoryStore, Offcut } from '../inventory/inventory.store';
+import { UnitService } from '../core/units';
 import {
   ANON_MAX_PARTS,
   ANON_MAX_SHEETS,
@@ -18,8 +20,11 @@ import {
   defaultOptions,
   defaultSheetProject,
   emptyPart,
+  label2D,
+  metrics2D,
 } from './models';
 import { SheetApi, normalizeSheetProject, parseResult2D } from './sheet-api';
+import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } from '../shared/calc-history';
 
 const OFFLINE_KEY = 'onedcutter-offline-sheet-project';
 const SAVE_DEBOUNCE_MS = 3000;
@@ -36,7 +41,9 @@ export class SheetStore {
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly oneD = inject(ProjectStore);
-  private readonly history = new History<SheetProject>();
+  private readonly inventory = inject(InventoryStore);
+  private readonly units = inject(UnitService);
+  private readonly undoStack = new History<SheetProject>();
 
   readonly project = signal<SheetProject>(defaultSheetProject());
   readonly projects = signal<SheetProject[]>([]);
@@ -53,9 +60,10 @@ export class SheetStore {
   readonly canAddPart = computed(() => this.loggedIn() || this.project().parts.length < ANON_MAX_PARTS);
   readonly canAddProject = computed(() => this.projects().length < MAX_SHEET_PROJECTS);
   readonly validationError = computed(() => validate(this.project()));
-  readonly canUndo = this.history.canUndo;
-  readonly canRedo = this.history.canRedo;
+  readonly canUndo = this.undoStack.canUndo;
+  readonly canRedo = this.undoStack.canRedo;
   readonly currency = this.oneD.currency;
+  readonly history = computed(() => parseHistory<SheetInputs>(this.project().resultHistory));
 
   private dirty = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
@@ -151,13 +159,44 @@ export class SheetStore {
     downloadText(`formatki-${safeFileName(p.projectName)}.csv`, toCsv(EXPORT_HEADER_2D, rows));
   }
 
+  restoreHistory(id: string): void {
+    const e = this.history().find((x) => x.id === id);
+    if (e) this.update((p) => ({ ...p, ...e.inputs, projectResults: e.result, workshopProgress: null }));
+  }
+
+  removeHistory(id: string): void {
+    this.update((p) => ({ ...p, resultHistory: removeHistory(p.resultHistory, id) }), false);
+  }
+
+  offcutProposals(): Offcut[] {
+    const r = this.results();
+    if (!r) return [];
+    const out: Offcut[] = [];
+    for (const l of r.sheets) {
+      const meta = r.sheetMeta?.[l.stockIndex];
+      for (const o of l.offcuts.filter((x) => x.usable)) {
+        const length = Math.floor(Math.max(o.length, o.width));
+        const width = Math.floor(Math.min(o.length, o.width));
+        const same = out.find((x) => x.length === length && x.width === width && x.material === (meta?.material ?? null) && x.thickness === (meta?.thickness ?? null));
+        if (same) same.quantity += l.count;
+        else out.push({ kind: '2D', name: null, length, width, thickness: meta?.thickness ?? null, material: meta?.material ?? null, quantity: l.count, note: null, sourceProject: this.project().projectName });
+      }
+    }
+    return out;
+  }
+
+  markSettled(): void {
+    const r = this.results();
+    if (r) this.update((p) => ({ ...p, projectResults: JSON.stringify({ ...r, inventorySettled: true }) }), false);
+  }
+
   undo(): void {
-    const prev = this.history.undo(this.project());
+    const prev = this.undoStack.undo(this.project());
     if (prev) this.update(() => prev, false);
   }
 
   redo(): void {
-    const next = this.history.redo(this.project());
+    const next = this.undoStack.redo(this.project());
     if (next) this.update(() => next, false);
   }
 
@@ -171,8 +210,46 @@ export class SheetStore {
     }
     this.calculating.set(true);
     try {
-      const result = await firstValueFrom(this.api.calculate(this.project(), this.loggedIn()));
-      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }), false);
+      const input = this.project();
+      let inv: Offcut[] = [];
+      if (this.loggedIn() && this.inventory.use['2D']()) {
+        await this.inventory.ensure('2D');
+        inv = this.inventory.items['2D']();
+      }
+      const sheets: Sheet[] = [
+        ...inv.map((o) => ({
+          name: o.name ?? 'Resztka',
+          length: o.length,
+          width: o.width,
+          thickness: o.thickness,
+          material: o.material,
+          quantity: o.quantity,
+          price: 0,
+          offcut: true,
+        })),
+        ...input.sheets,
+      ];
+      const result = await firstValueFrom(this.api.calculate({ ...input, sheets }, this.loggedIn()));
+      result.sheetMeta = sheets.map((s) => ({ thickness: s.thickness, material: s.material }));
+      if (inv.length) {
+        result.inventoryUsage = inv
+          .map((o, i) => ({
+            id: o.id!,
+            quantity: result.stock[i]?.used ?? 0,
+            label: `${o.name ?? 'Resztka'} ${this.units.format(o.length, true)} × ${this.units.format(o.width)}`,
+          }))
+          .filter((u) => u.quantity > 0);
+      }
+      const json = JSON.stringify(result);
+      const entry: HistoryEntry<SheetInputs> = {
+        id: newEntryId(),
+        at: Date.now(),
+        label: label2D(input),
+        metrics: metrics2D(result),
+        inputs: { sheets: input.sheets, parts: input.parts, options: input.options },
+        result: json,
+      };
+      this.update((p) => ({ ...p, projectResults: json, resultHistory: pushHistory(p.resultHistory, entry), workshopProgress: null }), false);
     } catch (e) {
       this.toast(errorMessage(e, 'Nie udało się policzyć rozkroju.'));
     } finally {
@@ -238,7 +315,7 @@ export class SheetStore {
   // ---------- wewnętrzne ----------
 
   private update(fn: (p: SheetProject) => SheetProject, record = true): void {
-    if (record) this.history.record(this.project());
+    if (record) this.undoStack.record(this.project());
     this.project.update(fn);
     if (!this.loggedIn()) {
       try {
@@ -259,7 +336,7 @@ export class SheetStore {
     this.dirty = false;
     this.saveState.set('saved');
     this.loading.set(true);
-    this.history.reset();
+    this.undoStack.reset();
     try {
       if (this.loggedIn()) {
         this.applyList(await firstValueFrom(this.api.list()));
@@ -276,7 +353,7 @@ export class SheetStore {
 
   private applyList(list: { activeProjectId: number; projects: SheetProject[] }): void {
     const active = list.projects.find((p) => p.id === list.activeProjectId) ?? list.projects[0];
-    if (active?.id !== this.project().id) this.history.reset();
+    if (active?.id !== this.project().id) this.undoStack.reset();
     this.projects.set(list.projects);
     if (active) this.project.set(active);
   }
@@ -321,3 +398,5 @@ export function validate(p: SheetProject): string | null {
   if ((o.trim ?? 0) < 0 || (o.trim ?? 0) > 200) return 'Obrzeże: 0–200 mm.';
   return null;
 }
+
+export type SheetInputs = Pick<SheetProject, 'sheets' | 'parts' | 'options'>;

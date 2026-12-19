@@ -89,7 +89,15 @@ export function normalizeProject(p: Project): Project {
     projectCreated: p.projectCreated,
     projectModified: p.projectModified,
     projectResults: p.projectResults ?? null,
-    cutList: (p.cutList ?? []).map((c) => ({ cutLength: num(c.cutLength), cutPcs: num(c.cutPcs) })),
+    resultHistory: p.resultHistory ?? null,
+    workshopProgress: p.workshopProgress ?? null,
+    shareToken: p.shareToken ?? null,
+    cutList: (p.cutList ?? []).map((c) => ({
+      cutLength: num(c.cutLength),
+      cutPcs: num(c.cutPcs),
+      angleLeft: num(c.angleLeft),
+      angleRight: num(c.angleRight),
+    })),
     stockList: (p.stockList ?? []).map((s) => ({
       stockLength: num(s.stockLength),
       stockPcs: num(s.stockPcs),

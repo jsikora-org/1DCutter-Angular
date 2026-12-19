@@ -18,6 +18,11 @@
       <h2 class="panel__title">
         <mat-icon>inventory_2</mat-icon> Surowiec
         <span class="spacer"></span>
+        @if (store.loggedIn()) {
+          <button mat-button type="button" class="small" (click)="openInventory()" matTooltip="Magazyn resztek">
+            <mat-icon>warehouse</mat-icon> Magazyn ({{ inventoryCount() }})
+          </button>
+        }
         <button mat-icon-button type="button" (click)="store.addStock()" [disabled]="!store.canAddStock()"
           [matTooltip]="store.canAddStock() ? 'Dodaj surowiec' : 'Bez konta: maks. ' + anonMaxStock + ' rodzaj surowca'">
           <mat-icon>add</mat-icon>
@@ -51,6 +56,12 @@
     </section>
 
     <!-- ODCINKI -->
+    @if (store.loggedIn() && inventoryCount() > 0) {
+      <mat-slide-toggle class="inv-toggle no-print" [checked]="inventory.use['1D']()" (change)="inventory.setUse('1D', $event.checked)">
+        Najpierw resztki z magazynu ({{ inventoryCount() }} szt.)
+      </mat-slide-toggle>
+    }
+
     <section class="panel">
       <h2 class="panel__title">
         <mat-icon>content_cut</mat-icon> Odcinki do cięcia
@@ -140,7 +151,18 @@
   </div>
 
   <section class="panel results-panel">
-    <h2 class="panel__title"><mat-icon>bar_chart</mat-icon> Wyniki</h2>
+    <h2 class="panel__title">
+      <mat-icon>bar_chart</mat-icon> Wyniki
+      <span class="spacer"></span>
+      @if (canSettle()) {
+        <button mat-button type="button" (click)="settle()" matTooltip="Zdejmij zużyte resztki i dodaj nowe do magazynu">
+          <mat-icon>inventory</mat-icon> Rozlicz z magazynem
+        </button>
+      }
+      <button mat-button type="button" (click)="openHistory()" [disabled]="store.history().length === 0">
+        <mat-icon>history</mat-icon> Historia i porównanie ({{ store.history().length }})
+      </button>
+    </h2>
     @if (store.calculating()) {
       <mat-progress-bar mode="indeterminate" />
     }

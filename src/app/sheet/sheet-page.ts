@@ -14,6 +14,11 @@ import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_2D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
+import { HistoryDialog, HistoryDialogData } from '../shared/history-dialog';
+import { InventoryDialog } from '../inventory/inventory-dialog';
+import { InventoryStore } from '../inventory/inventory.store';
+import { SettleDialog, SettleDialogData } from '../inventory/settle-dialog';
+import { metricDefs } from '../shared/metric-defs';
 import { ImportDialog, ImportDialogData, ImportDialogResult } from '../shared/import-dialog';
 import { enterToNextRow, tabularPaste } from '../shared/quick-entry';
 import { SHEET_TEMPLATES } from '../shared/templates';
@@ -47,6 +52,12 @@ import { SheetStore } from './sheet.store';
 export class SheetPage {
   protected readonly store = inject(SheetStore);
   protected readonly units = inject(UnitService);
+  protected readonly inventory = inject(InventoryStore);
+  protected readonly inventoryCount = computed(() => this.inventory.items['2D']().reduce((s, o) => s + o.quantity, 0));
+  protected readonly canSettle = computed(() => {
+    const r = this.store.results();
+    return !!r && this.store.loggedIn() && !r.inventorySettled;
+  });
   private readonly dialog = inject(MatDialog);
 
   protected readonly anonMaxSheets = ANON_MAX_SHEETS;
@@ -90,6 +101,37 @@ export class SheetPage {
       templates: SHEET_TEMPLATES,
     };
     this.dialog.open(ProjectsDialog<SheetProject>, { width: '680px', maxWidth: '95vw', autoFocus: false, data });
+  }
+
+  constructor() {
+    void this.inventory.ensure('2D');
+  }
+
+  protected openInventory(): void {
+    this.dialog.open(InventoryDialog, { data: { kind: '2D' }, width: '900px', maxWidth: '96vw', autoFocus: false });
+  }
+
+  protected settle(): void {
+    const r = this.store.results();
+    if (!r) return;
+    const data: SettleDialogData = {
+      kind: '2D',
+      used: r.inventoryUsage ?? [],
+      proposals: this.store.offcutProposals(),
+      done: () => this.store.markSettled(),
+    };
+    this.dialog.open(SettleDialog, { data, maxWidth: '95vw', autoFocus: false });
+  }
+
+  protected openHistory(): void {
+    const data: HistoryDialogData = {
+      title: 'Historia obliczeń 2D',
+      entries: this.store.history,
+      metrics: metricDefs('2D', this.units, this.store.currency),
+      restore: (id) => this.store.restoreHistory(id),
+      remove: (id) => this.store.removeHistory(id),
+    };
+    this.dialog.open(HistoryDialog, { data, width: '820px', maxWidth: '96vw', autoFocus: false });
   }
 
   protected applyTemplate(index: number): void {

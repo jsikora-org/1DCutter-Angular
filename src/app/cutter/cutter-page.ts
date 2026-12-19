@@ -15,6 +15,11 @@ import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_1D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
+import { HistoryDialog, HistoryDialogData } from '../shared/history-dialog';
+import { InventoryDialog } from '../inventory/inventory-dialog';
+import { InventoryStore } from '../inventory/inventory.store';
+import { SettleDialog, SettleDialogData } from '../inventory/settle-dialog';
+import { metricDefs } from '../shared/metric-defs';
 import { ImportDialog, ImportDialogData, ImportDialogResult } from '../shared/import-dialog';
 import { enterToNextRow, tabularPaste } from '../shared/quick-entry';
 import { BAR_TEMPLATES } from '../shared/templates';
@@ -43,6 +48,12 @@ import { ResultsView } from './results-view';
 export class CutterPage {
   protected readonly store = inject(ProjectStore);
   protected readonly units = inject(UnitService);
+  protected readonly inventory = inject(InventoryStore);
+  protected readonly inventoryCount = computed(() => this.inventory.items['1D']().reduce((s, o) => s + o.quantity, 0));
+  protected readonly canSettle = computed(() => {
+    const r = this.store.results();
+    return !!r && this.store.loggedIn() && !r.inventorySettled;
+  });
   private readonly dialog = inject(MatDialog);
 
   protected readonly anonMaxStock = ANON_MAX_STOCK;
@@ -60,6 +71,37 @@ export class CutterPage {
   protected openProjects(): void {
     const data: ProjectsDialogData<Project> = { title: 'Projekty 1D', max: MAX_PROJECTS, host: this.store, templates: BAR_TEMPLATES };
     this.dialog.open(ProjectsDialog<Project>, { width: '680px', maxWidth: '95vw', autoFocus: false, data });
+  }
+
+  constructor() {
+    void this.inventory.ensure('1D');
+  }
+
+  protected openInventory(): void {
+    this.dialog.open(InventoryDialog, { data: { kind: '1D' }, width: '860px', maxWidth: '96vw', autoFocus: false });
+  }
+
+  protected settle(): void {
+    const r = this.store.results();
+    if (!r) return;
+    const data: SettleDialogData = {
+      kind: '1D',
+      used: r.inventoryUsage ?? [],
+      proposals: this.store.offcutProposals(),
+      done: () => this.store.markSettled(),
+    };
+    this.dialog.open(SettleDialog, { data, maxWidth: '95vw', autoFocus: false });
+  }
+
+  protected openHistory(): void {
+    const data: HistoryDialogData = {
+      title: 'Historia obliczeń 1D',
+      entries: this.store.history,
+      metrics: metricDefs('1D', this.units, this.store.currency),
+      restore: (id) => this.store.restoreHistory(id),
+      remove: (id) => this.store.removeHistory(id),
+    };
+    this.dialog.open(HistoryDialog, { data, width: '820px', maxWidth: '96vw', autoFocus: false });
   }
 
   protected applyTemplate(index: number): void {

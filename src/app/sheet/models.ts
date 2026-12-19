@@ -1,3 +1,5 @@
+import { Metrics } from '../shared/calc-history';
+
 /** Rozkrój 2D — kształty zgodne z Model2D w backendzie. Wymiary w mm; długość = oś X (wzdłuż słoju). */
 
 export interface Sheet {
@@ -9,6 +11,10 @@ export interface Sheet {
   /** null = bez limitu */
   quantity: number | null;
   price: number | null;
+  /** Resztka z magazynu (tylko w żądaniu liczenia). */
+  offcut?: boolean;
+  /** id pozycji magazynu, z której powstał ten wiersz (tylko w żądaniu). */
+  inventoryId?: number;
 }
 
 export interface Part {
@@ -50,6 +56,9 @@ export interface SheetProject {
   parts: Part[];
   options: Options2D;
   projectResults: string | null;
+  resultHistory?: string | null;
+  workshopProgress?: string | null;
+  shareToken?: string | null;
 }
 
 // ---------- wynik ----------
@@ -135,6 +144,11 @@ export interface Result2D {
   unplaced: UnplacedPart[];
   stock: StockUsage[];
   summary: Summary;
+  /** Zużyte resztki z magazynu i rozliczenie (frontend). */
+  inventoryUsage?: { id: number; quantity: number; label: string }[];
+  inventorySettled?: boolean;
+  /** Materiał/grubość płyt z żądania (indeks = stockIndex) — do opisu nowych resztek. */
+  sheetMeta?: { thickness: number | null; material: string | null }[];
 }
 
 export const MAX_SHEET_PROJECTS = 5;
@@ -197,4 +211,25 @@ export function partColor(index: number): string {
 
 export function edgeCount(p: Part): number {
   return +p.edgeL1 + +p.edgeL2 + +p.edgeW1 + +p.edgeW2;
+}
+
+
+export function metrics2D(r: Result2D): Metrics {
+  const s = r.summary;
+  return {
+    units: s.sheets,
+    material: s.sheetArea,
+    utilization: s.utilization * 100,
+    waste: s.wasteArea,
+    cost: s.cost,
+    cuts: s.cuts,
+    patterns: r.sheets.length,
+    missing: r.unplaced.reduce((n, u) => n + u.count, 0),
+  };
+}
+
+export function label2D(p: SheetProject): string {
+  const o = p.options;
+  const mode = o.guillotine ? (o.firstCut === 'LENGTH' ? 'Gilotyna, pasy wzdłuż' : o.firstCut === 'WIDTH' ? 'Gilotyna, pasy w poprzek' : 'Gilotyna') : 'CNC';
+  return `${mode} · rzaz ${o.kerf ?? 0} · obrzeże ${o.trim ?? 0}`;
 }

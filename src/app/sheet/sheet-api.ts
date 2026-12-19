@@ -55,6 +55,9 @@ export function normalizeSheetProject(p: Partial<SheetProject>): SheetProject {
     projectCreated: p.projectCreated,
     projectModified: p.projectModified,
     projectResults: p.projectResults ?? null,
+    resultHistory: p.resultHistory ?? null,
+    workshopProgress: p.workshopProgress ?? null,
+    shareToken: p.shareToken ?? null,
     sheets: (p.sheets ?? []).map(
       (s: Partial<Sheet>): Sheet => ({
         name: str(s.name),

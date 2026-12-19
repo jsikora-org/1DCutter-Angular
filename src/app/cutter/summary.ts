@@ -1,4 +1,5 @@
-import { CutResult, Project, ResultBar } from '../core/models';
+import { ALGORITHMS, CutResult, Project, ResultBar } from '../core/models';
+import { Metrics } from '../shared/calc-history';
 
 /** Zestawienia wyniku 1D (czyste funkcje — wspólne dla widoku, szczegółów i wydruku). */
 
@@ -121,4 +122,25 @@ export function cutPlan(r: CutResult, kerf: number): CutPlanRow[] {
         offcut: Math.max(0, b.onStockLength - used - b.resultBarPieces.length * kerf),
       };
     });
+}
+
+export function metrics1D(r: CutResult): Metrics {
+  const missing = r.resultRemainingPieces.reduce((s, b) => s + b.resultBarPieces.length, 0);
+  return {
+    units: r.resultBars.reduce((s, b) => s + times(b), 0),
+    material: r.resultUsed,
+    utilization: r.resultUsedProcent,
+    waste: r.resultWaste,
+    cost: r.resultCostOveral ?? 0,
+    cuts: r.resultCutCount,
+    patterns: r.patternCount ?? r.resultBars.length,
+    missing,
+  };
+}
+
+export function label1D(p: Project, r: CutResult): string {
+  const algo = ALGORITHMS.find((a) => a.id === (r.algorithm ?? p.cutOptions.algorithm))?.label ?? 'First Fit';
+  const kerf = p.cutOptions.optionSzrank ? ` · rzaz ${p.cutOptions.optionSzrank}` : '';
+  const stock = p.stockList.map((s) => s.stockLength).filter(Boolean).join('/');
+  return `${algo}${kerf} · surowiec ${stock}`;
 }

@@ -1,0 +1,75 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content class="content">
+  @if (data.entries().length === 0) {
+    <p class="dim">Brak zapisanych obliczeń — każde kliknięcie „Oblicz” dodaje tu wariant (ostatnie 6).</p>
+  } @else if (!comparing()) {
+    <p class="dim hint">Zaznacz 2–3 warianty, żeby je porównać. Przywrócenie wariantu ustawia jego dane i wynik (można cofnąć Ctrl+Z).</p>
+    <ul class="list">
+      @for (e of data.entries(); track e.id) {
+        <li class="item" [class.item--sel]="selected().includes(e.id)">
+          <label class="item__check">
+            <input type="checkbox" [checked]="selected().includes(e.id)" (change)="toggle(e.id)" [attr.aria-label]="'Porównaj ' + e.label" />
+          </label>
+          <div class="item__main">
+            <b>{{ e.label }}</b>
+            <span class="dim">{{ e.at | date: 'dd.MM HH:mm:ss' }}</span>
+            <span class="mono metrics">
+              @for (m of data.metrics.slice(0, 4); track m.key) {
+                <span>{{ m.label }}: {{ m.format(e.metrics[m.key]) }}</span>
+              }
+            </span>
+          </div>
+          <button mat-icon-button type="button" (click)="restore(e.id)" matTooltip="Przywróć ten wariant" aria-label="Przywróć">
+            <mat-icon>restore</mat-icon>
+          </button>
+          <button mat-icon-button type="button" (click)="remove(e.id)" matTooltip="Usuń z historii" aria-label="Usuń">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th></th>
+            @for (e of compared(); track e.id) {
+              <th>
+                <b>{{ e.label }}</b>
+                <span class="dim">{{ e.at | date: 'HH:mm:ss' }}</span>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.def.key) {
+            <tr>
+              <td class="dim">{{ r.def.label }}</td>
+              @for (v of r.values; track $index; let i = $index) {
+                <td class="mono" [class.best]="r.best === i">{{ r.def.format(v) }}</td>
+              }
+            </tr>
+          }
+          <tr>
+            <td></td>
+            @for (e of compared(); track e.id) {
+              <td><button mat-stroked-button type="button" (click)="restore(e.id)"><mat-icon>restore</mat-icon> Przywróć</button></td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="dim hint"><span class="best-chip">zielone</span> = najlepsza wartość w wierszu.</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (comparing()) {
+    <button mat-button type="button" (click)="comparing.set(false)"><mat-icon>arrow_back</mat-icon> Lista</button>
+  } @else {
+    <button mat-stroked-button type="button" (click)="comparing.set(true)" [disabled]="selected().length < 2">
+      <mat-icon>compare</mat-icon> Porównaj ({{ selected().length }})
+    </button>
+  }
+  <button mat-button type="button" mat-dialog-close>Zamknij</button>
+</mat-dialog-actions>

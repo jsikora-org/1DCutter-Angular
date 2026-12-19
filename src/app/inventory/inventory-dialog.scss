@@ -1,0 +1,82 @@
+.content {
+  min-width: min(760px, 88vw);
+}
+
+.count {
+  font-size: 0.9rem;
+  font-weight: 400;
+  margin-left: 0.5rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 0.9rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.search,
+.cell {
+  box-sizing: border-box;
+  padding: 0.4rem 0.55rem;
+  border-radius: 9px;
+  border: 1px solid var(--oc-glass-border);
+  background: var(--oc-field-bg);
+  color: var(--oc-text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.search {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.qty {
+  width: 4.5rem;
+}
+
+.table-wrap {
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--oc-text-dim);
+    padding: 0.3rem 0.4rem;
+    border-bottom: 1px solid var(--oc-glass-border);
+    position: sticky;
+    top: 0;
+    background: var(--mat-dialog-container-color, var(--mat-sys-surface));
+  }
+
+  td {
+    padding: 0.25rem 0.4rem;
+    border-bottom: 1px solid var(--oc-glass-border);
+  }
+}
+
+.small {
+  font-size: 0.75rem;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+
+  .cell {
+    width: 9rem;
+  }
+}

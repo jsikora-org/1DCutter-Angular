@@ -3,12 +3,17 @@
 export interface CutUnit {
   cutLength: number | null;
   cutPcs: number | null;
+  /** Cięcie pod kątem na końcach [°], 0/null = proste. */
+  angleLeft?: number | null;
+  angleRight?: number | null;
 }
 
 export interface StockUnit {
   stockLength: number | null;
   stockPcs: number | null;
   stockPrice: number | null;
+  /** Resztka z magazynu (tylko w żądaniu liczenia). */
+  fromInventory?: boolean;
 }
 
 export type AlgorithmId = 'FIRST_FIT' | 'BEST_FIT' | 'MIN_WASTE' | 'MIN_PATTERNS' | 'LEGACY';
@@ -52,6 +57,11 @@ export interface Project {
   projectModified?: string;
   /** Ostatni wynik jako JSON (CutResult) albo null. */
   projectResults: string | null;
+  /** Historia obliczeń (JSON, shared/calc-history). */
+  resultHistory?: string | null;
+  /** Tryb warsztatowy: odhaczone elementy (JSON). */
+  workshopProgress?: string | null;
+  shareToken?: string | null;
   cutList: CutUnit[];
   stockList: StockUnit[];
   cutOptions: CutOptions;
@@ -105,6 +115,9 @@ export interface CutResult {
   lowerBound?: number | null;
   lowerBoundKind?: 'material' | 'cost' | null;
   provenOptimal?: boolean | null;
+  /** Zużyte resztki z magazynu (wyliczone przy liczeniu) i czy cięcie rozliczono z magazynem. */
+  inventoryUsage?: { id: number; quantity: number; label: string }[];
+  inventorySettled?: boolean;
 }
 
 export const MAX_PROJECTS = 5;

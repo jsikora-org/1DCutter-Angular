@@ -19,6 +19,9 @@ import { UnitService, isUnit } from './units';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
 import { EXPORT_HEADER_1D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
+import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } from '../shared/calc-history';
+import { label1D, metrics1D, times } from '../cutter/summary';
+import { InventoryStore, Offcut, usage1D } from '../inventory/inventory.store';
 
 const OFFLINE_KEY = 'onedcutter-offline-project';
 const SAVE_DEBOUNCE_MS = 3000;
@@ -41,8 +44,9 @@ export class ProjectStore {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
-  private readonly history = new History<Project>();
+  private readonly undoStack = new History<Project>();
   private readonly units = inject(UnitService);
+  private readonly inventory = inject(InventoryStore);
 
   readonly project = signal<Project>(defaultProject());
   readonly user = signal<User | null>(null);
@@ -59,9 +63,10 @@ export class ProjectStore {
   readonly canAddProject = computed(() => this.projects().length < MAX_PROJECTS);
   /** Pierwszy problem z danymi wejściowymi albo null. */
   readonly validationError = computed(() => validate(this.project()));
-  readonly canUndo = this.history.canUndo;
-  readonly canRedo = this.history.canRedo;
+  readonly canUndo = this.undoStack.canUndo;
+  readonly canRedo = this.undoStack.canRedo;
   readonly currency = computed(() => this.user()?.currency ?? 'zł');
+  readonly history = computed(() => parseHistory<ProjectInputs>(this.project().resultHistory));
 
   private dirty = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
@@ -147,13 +152,51 @@ export class ProjectStore {
     downloadText(`odcinki-${safeFileName(p.projectName)}.csv`, csv);
   }
 
+  /** Przywraca wariant z historii (dane wejściowe + wynik); da się cofnąć. */
+  restoreHistory(id: string): void {
+    const e = this.history().find((x) => x.id === id);
+    if (e) this.update((p) => ({ ...p, ...e.inputs, projectResults: e.result, workshopProgress: null }));
+  }
+
+  removeHistory(id: string): void {
+    this.update((p) => ({ ...p, resultHistory: removeHistory(p.resultHistory, id) }), false);
+  }
+
+  /** Propozycje nowych resztek z bieżącego wyniku (≥ minimalnej resztki). */
+  offcutProposals(): Offcut[] {
+    const r = this.results();
+    const min = this.project().cutOptions.optionMinOffcut ?? 0;
+    if (!r || min <= 0) return [];
+    const byLength = new Map<number, number>();
+    for (const b of r.resultBars) {
+      const free = Math.floor(b.freeSpaceOnStock * 10) / 10;
+      if (free >= min) byLength.set(free, (byLength.get(free) ?? 0) + times(b));
+    }
+    return [...byLength.entries()].map(([length, quantity]) => ({
+      kind: '1D' as const,
+      name: null,
+      length,
+      width: null,
+      thickness: null,
+      material: null,
+      quantity,
+      note: null,
+      sourceProject: this.project().projectName,
+    }));
+  }
+
+  markSettled(): void {
+    const r = this.results();
+    if (r) this.update((p) => ({ ...p, projectResults: JSON.stringify({ ...r, inventorySettled: true }) }), false);
+  }
+
   undo(): void {
-    const prev = this.history.undo(this.project());
+    const prev = this.undoStack.undo(this.project());
     if (prev) this.update(() => prev, false);
   }
 
   redo(): void {
-    const next = this.history.redo(this.project());
+    const next = this.undoStack.redo(this.project());
     if (next) this.update(() => next, false);
   }
 
@@ -167,8 +210,40 @@ export class ProjectStore {
     }
     this.calculating.set(true);
     try {
-      const result = await firstValueFrom(this.api.calculate(this.project(), this.loggedIn()));
-      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }), false);
+      const input = this.project();
+      let inv: Offcut[] = [];
+      if (this.loggedIn() && this.inventory.use['1D']()) {
+        await this.inventory.ensure('1D');
+        inv = this.inventory.items['1D']();
+      }
+      const request: Project = inv.length
+        ? {
+            ...input,
+            stockList: [
+              ...inv.map((o) => ({ stockLength: o.length, stockPcs: o.quantity, stockPrice: 0, fromInventory: true })),
+              ...input.stockList,
+            ],
+          }
+        : input;
+      const result = await firstValueFrom(this.api.calculate(request, this.loggedIn()));
+      if (inv.length) {
+        const bars = new Map<number, number>();
+        for (const b of result.resultBars) bars.set(b.onStockLength, (bars.get(b.onStockLength) ?? 0) + times(b));
+        result.inventoryUsage = usage1D(inv, bars).map((u) => {
+          const o = inv.find((x) => x.id === u.id)!;
+          return { ...u, label: `${o.name ? o.name + ' ' : ''}${this.units.format(o.length)}` };
+        });
+      }
+      const json = JSON.stringify(result);
+      const entry: HistoryEntry<ProjectInputs> = {
+        id: newEntryId(),
+        at: Date.now(),
+        label: label1D(input, result),
+        metrics: metrics1D(result),
+        inputs: { cutList: input.cutList, stockList: input.stockList, cutOptions: input.cutOptions },
+        result: json,
+      };
+      this.update((p) => ({ ...p, projectResults: json, resultHistory: pushHistory(p.resultHistory, entry), workshopProgress: null }), false);
     } catch (e) {
       this.toast(errorMessage(e, 'Nie udało się policzyć rozkroju.'));
     } finally {
@@ -246,7 +321,7 @@ export class ProjectStore {
   // ---------- wewnętrzne ----------
 
   private update(fn: (p: Project) => Project, record = true): void {
-    if (record) this.history.record(this.project());
+    if (record) this.undoStack.record(this.project());
     this.project.update(fn);
     if (!this.loggedIn()) {
       localStorage.setItem(OFFLINE_KEY, JSON.stringify(this.project()));
@@ -270,7 +345,7 @@ export class ProjectStore {
         this.user.set(null);
         this.projects.set([]);
         this.project.set(readOffline());
-        this.history.reset();
+        this.undoStack.reset();
       }
     } catch (e) {
       // 401 obsługuje interceptor (wylogowanie -> ponowne load() w trybie anonimowym)
@@ -281,7 +356,7 @@ export class ProjectStore {
   }
 
   private applyUser(u: User): void {
-    if (u.activeProjectModel.id !== this.project().id) this.history.reset();
+    if (u.activeProjectModel.id !== this.project().id) this.undoStack.reset();
     if (isUnit(u.unit) && u.unit !== this.units.unit()) this.units.set(u.unit, false);
     this.user.set(u);
     this.projects.set(u.savedProjectModels);
@@ -333,3 +408,5 @@ function validate(p: Project): string | null {
   if ((p.cutOptions.optionSzrank ?? 0) < 0) return 'Szerokość rzazu nie może być ujemna.';
   return null;
 }
+
+export type ProjectInputs = Pick<Project, 'cutList' | 'stockList' | 'cutOptions'>;
