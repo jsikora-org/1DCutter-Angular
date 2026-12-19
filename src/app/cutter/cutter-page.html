@@ -26,7 +26,7 @@
 
       <div class="rows">
         <div class="row row--head dim" [class.row--price]="p.cutOptions.optionPrice">
-          <span>Długość</span><span>Ilość</span>
+          <span>Długość [{{ units.symbol() }}]</span><span>Ilość</span>
           @if (p.cutOptions.optionPrice) { <span>Cena / szt.</span> }
           <span></span>
         </div>
@@ -34,7 +34,7 @@
           <div class="row" [class.row--price]="p.cutOptions.optionPrice" [attr.data-row]="i"
             (keydown.enter)="enter($event, i, p.stockList.length, 'stock')">
             <input class="cell mono" inputmode="decimal" aria-label="Długość surowca"
-              [ocNum]="s.stockLength" (ocNumChange)="store.updateStock(i, { stockLength: $event })" />
+              [ocNum]="s.stockLength" [ocLength]="true" (ocNumChange)="store.updateStock(i, { stockLength: $event })" />
             <input class="cell mono" inputmode="numeric" aria-label="Ilość surowca"
               [ocNum]="s.stockPcs" (ocNumChange)="store.updateStock(i, { stockPcs: $event })" />
             @if (p.cutOptions.optionPrice) {
@@ -62,11 +62,11 @@
       </h2>
 
       <div class="rows" (paste)="onPaste($event)">
-        <div class="row row--head dim"><span>Długość</span><span>Ilość</span><span></span></div>
+        <div class="row row--head dim"><span>Długość [{{ units.symbol() }}]</span><span>Ilość</span><span></span></div>
         @for (c of p.cutList; track $index; let i = $index) {
           <div class="row" [attr.data-row]="i" (keydown.enter)="enter($event, i, p.cutList.length, 'cut')">
             <input class="cell mono" inputmode="decimal" aria-label="Długość odcinka"
-              [ocNum]="c.cutLength" (ocNumChange)="store.updateCut(i, { cutLength: $event })" />
+              [ocNum]="c.cutLength" [ocLength]="true" (ocNumChange)="store.updateCut(i, { cutLength: $event })" />
             <input class="cell mono" inputmode="numeric" aria-label="Ilość odcinków"
               [ocNum]="c.cutPcs" (ocNumChange)="store.updateCut(i, { cutPcs: $event })" />
             <button mat-icon-button type="button" (click)="store.removeCut(i)" aria-label="Usuń odcinek"
@@ -83,13 +83,13 @@
       <h2 class="panel__title"><mat-icon>tune</mat-icon> Ustawienia</h2>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Szerokość rzazu (piły)</mat-label>
-        <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionSzrank" (ocNumChange)="store.updateOptions({ optionSzrank: $event })" />
+        <mat-label>Szerokość rzazu (piły) [{{ units.symbol() }}]</mat-label>
+        <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionSzrank" [ocLength]="true" (ocNumChange)="store.updateOptions({ optionSzrank: $event })" />
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Minimalna użyteczna resztka</mat-label>
-        <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionMinOffcut" (ocNumChange)="store.updateOptions({ optionMinOffcut: $event ?? 0 })" />
+        <mat-label>Minimalna użyteczna resztka [{{ units.symbol() }}]</mat-label>
+        <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionMinOffcut" [ocLength]="true" (ocNumChange)="store.updateOptions({ optionMinOffcut: $event ?? 0 })" />
         <mat-hint>Krótsze resztki to odpad, dłuższe — do wykorzystania (0 = bez podziału)</mat-hint>
       </mat-form-field>
 

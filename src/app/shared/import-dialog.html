@@ -20,6 +20,13 @@
     <div class="opts">
       <mat-slide-toggle [checked]="header()" (change)="setHeader($event.checked)">Pierwszy wiersz to nagłówek</mat-slide-toggle>
       <mat-slide-toggle [checked]="replace()" (change)="replace.set($event.checked)">Zastąp obecną listę</mat-slide-toggle>
+      <label class="unit">Wymiary w pliku:
+        <select [value]="fileUnit()" (change)="fileUnit.set($any($event.target).value)">
+          @for (u of unitList; track u.id) {
+            <option [value]="u.id" [selected]="fileUnit() === u.id">{{ u.symbol }}</option>
+          }
+        </select>
+      </label>
     </div>
 
     <div class="table-wrap">

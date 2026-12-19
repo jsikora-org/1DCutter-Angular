@@ -66,6 +66,11 @@ export interface User {
   defaultKerf: number | null;
   defaultTrim: number | null;
   currency: string | null;
+  unit: string | null;
+  companyName: string | null;
+  companyDetails: string | null;
+  quoteSettings: string | null;
+  hasLogo: boolean;
   activeProjectId: number;
   activeProjectModel: Project;
   savedProjectModels: Project[];

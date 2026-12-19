@@ -28,29 +28,29 @@
     <div class="stat">
       <span class="stat__label">Surowiec</span>
       <span class="stat__value mono">{{ barCount() }} szt.</span>
-      <span class="stat__sub dim mono">{{ t.material | number: '1.0-2' }} łącznie</span>
+      <span class="stat__sub dim mono">{{ t.material | len }} łącznie</span>
     </div>
     <div class="stat">
       <span class="stat__label">Wykorzystanie</span>
       <span class="stat__value mono">{{ r.resultUsedProcent | number: '1.1-1' }}%</span>
-      <span class="stat__sub dim mono">{{ t.net | number: '1.0-2' }} w odcinkach</span>
+      <span class="stat__sub dim mono">{{ t.net | len }} w odcinkach</span>
     </div>
     <div class="stat">
       <span class="stat__label">Resztki</span>
-      <span class="stat__value mono">{{ t.offcuts | number: '1.0-2' }}</span>
+      <span class="stat__value mono">{{ t.offcuts | len }}</span>
       <span class="stat__sub dim mono">{{ (t.offcuts / t.material) * 100 | number: '1.1-1' }}% materiału</span>
     </div>
     @if (minOffcut() > 0) {
       <div class="stat">
         <span class="stat__label">Do wykorzystania</span>
         <span class="stat__value mono">{{ t.usableCount }} szt.</span>
-        <span class="stat__sub dim mono">{{ t.usableOffcuts | number: '1.0-2' }} (≥ {{ minOffcut() | number: '1.0-2' }})</span>
+        <span class="stat__sub dim mono">{{ t.usableOffcuts | len }} (≥ {{ minOffcut() | len }})</span>
       </div>
     }
     @if (t.kerfLoss > 0) {
       <div class="stat">
         <span class="stat__label">Na rzazie</span>
-        <span class="stat__value mono">{{ t.kerfLoss | number: '1.0-2' }}</span>
+        <span class="stat__value mono">{{ t.kerfLoss | len }}</span>
         <span class="stat__sub dim mono">{{ (t.kerfLoss / t.material) * 100 | number: '1.1-1' }}% materiału</span>
       </div>
     }
@@ -103,19 +103,19 @@
       <div class="bar-row">
         <div class="bar-label mono">
           @if (grouped()) { <b>{{ bar.stackCount }}×</b> }
-          <span class="dim">{{ bar.onStockLength | number: '1.0-2' }}</span>
+          <span class="dim">{{ bar.onStockLength | len: 'bare' }}</span>
         </div>
         <div class="bar">
           @for (piece of bar.resultBarPieces; track $index) {
             <div class="bar__piece" [style.width.%]="+piece.barWidthProc" [style.margin-right.%]="kerfPercent(bar)"
-              [matTooltip]="piece.barText">
-              <span>{{ +piece.barText | number: '1.0-2' }}</span>
+              [matTooltip]="+piece.barText | len">
+              <span>{{ +piece.barText | len: 'bare' }}</span>
             </div>
           }
           @if (bar.freeSpaceOnStock > 0) {
             <div class="bar__waste" [class.bar__waste--usable]="isUsable(bar)" [style.width.%]="wastePercent(bar)"
-              [matTooltip]="'Resztka: ' + (bar.freeSpaceOnStock | number: '1.0-2') + (isUsable(bar) ? ' — do wykorzystania' : '')">
-              <span>{{ bar.freeSpaceOnStock | number: '1.0-2' }}</span>
+              [matTooltip]="'Resztka: ' + (bar.freeSpaceOnStock | len) + (isUsable(bar) ? ' — do wykorzystania' : '')">
+              <span>{{ bar.freeSpaceOnStock | len: 'bare' }}</span>
             </div>
           }
         </div>

@@ -12,6 +12,7 @@ import { ProfileDialog } from './auth/profile-dialog';
 import { AuthService } from './core/auth.service';
 import { ProjectStore } from './core/project.store';
 import { ThemeService } from './core/theme.service';
+import { UNITS, UnitService } from './core/units';
 import { Footer } from './footer/footer';
 
 @Component({
@@ -24,6 +25,8 @@ import { Footer } from './footer/footer';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly units = inject(UnitService);
+  protected readonly unitList = UNITS;
   private readonly store = inject(ProjectStore);
   private readonly saves = inject(SaveRegistry);
   private readonly dialog = inject(MatDialog);

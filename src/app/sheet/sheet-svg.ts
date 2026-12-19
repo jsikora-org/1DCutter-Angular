@@ -1,5 +1,5 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { UNIT_PIPES } from '../core/units';
 import { Part, PlacedPart, SheetLayout, partColor } from './models';
 
 let uid = 0;
@@ -17,7 +17,7 @@ interface EdgeLine {
  */
 @Component({
   selector: 'app-sheet-svg',
-  imports: [DecimalPipe],
+  imports: [...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-svg.html',
   styleUrl: './sheet-svg.scss',

@@ -30,6 +30,14 @@ export class Api {
     return this.http.put(`${API}/user/password`, { currentPassword, newPassword });
   }
 
+  getLogo(): Observable<string | null> {
+    return this.http.get<{ logo?: string }>(`${API}/user/logo`).pipe(map((r) => r.logo ?? null));
+  }
+
+  setLogo(logo: string | null): Observable<unknown> {
+    return this.http.put(`${API}/user/logo`, { logo });
+  }
+
   deleteAccount(password: string): Observable<unknown> {
     return this.http.post(`${API}/user/delete`, { password });
   }
@@ -61,6 +69,10 @@ export interface UserPatch {
   defaultKerf?: number;
   defaultTrim?: number;
   currency?: string;
+  unit?: string;
+  companyName?: string;
+  companyDetails?: string;
+  quoteSettings?: string;
 }
 
 export const num = (v: unknown): number | null => {

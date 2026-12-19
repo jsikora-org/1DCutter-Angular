@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { NumInput } from '../core/num-input';
+import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_2D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
@@ -45,6 +46,7 @@ import { SheetStore } from './sheet.store';
 })
 export class SheetPage {
   protected readonly store = inject(SheetStore);
+  protected readonly units = inject(UnitService);
   private readonly dialog = inject(MatDialog);
 
   protected readonly anonMaxSheets = ANON_MAX_SHEETS;

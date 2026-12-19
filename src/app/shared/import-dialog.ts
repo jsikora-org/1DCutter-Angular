@@ -15,6 +15,7 @@ import {
   parseCsv,
   saveProfile,
 } from './csv';
+import { UNITS, Unit } from '../core/units';
 
 export interface ImportDialogData {
   title: string;
@@ -46,12 +47,21 @@ export class ImportDialog {
   protected readonly header = signal(false);
   protected readonly mapping = signal<Mapping>([]);
   protected readonly replace = signal(false);
+  /** Jednostka wymiarów w pliku (dane w aplikacji są w mm). */
+  protected readonly fileUnit = signal<Unit>('mm');
+  protected readonly unitList = UNITS;
   protected readonly error = signal<string | null>(null);
 
   protected readonly columns = computed(() => Math.max(0, ...this.rows().map((r) => r.length)));
   protected readonly columnIndexes = computed(() => Array.from({ length: this.columns() }, (_, i) => i));
   protected readonly preview = computed(() => this.rows().slice(0, PREVIEW_ROWS + (this.header() ? 1 : 0)));
-  protected readonly result = computed(() => applyMapping(this.rows(), this.mapping(), this.header(), this.data.fields));
+  protected readonly result = computed(() => {
+    const r = applyMapping(this.rows(), this.mapping(), this.header(), this.data.fields);
+    const f = UNITS.find((u) => u.id === this.fileUnit())!.factor;
+    if (f === 1) return r;
+    const mm = (v: number | null) => (v === null ? null : Math.round(v * f * 1000) / 1000);
+    return { ...r, rows: r.rows.map((x) => ({ ...x, length: mm(x.length)!, width: mm(x.width), thickness: mm(x.thickness) })) };
+  });
   protected readonly missingRequired = computed(() =>
     this.data.fields.filter((f) => f.required && !this.mapping().includes(f.id)).map((f) => f.label),
   );

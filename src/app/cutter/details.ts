@@ -5,12 +5,13 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { CutResult, Project } from '../core/models';
 import { PrintService } from '../shared/print.service';
+import { UNIT_PIPES, UnitService } from '../core/units';
 import { cutPlan, pieceRows, stockRows, totals } from './summary';
 
 /** Zestawienia 1D (surowiec, odcinki, lista cięć) — w dialogu i na wydruku. */
 @Component({
   selector: 'app-oned-details',
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let r = result();
@@ -24,11 +25,11 @@ import { cutPlan, pieceRows, stockRows, totals } from './summary';
         <section>
           <h3>Surowiec</h3>
           <table class="tbl">
-            <thead><tr><th>Długość</th><th>Zużyte</th><th>Dostępne</th><th>Zostaje</th>@if (price()) { <th>Koszt</th> }</tr></thead>
+            <thead><tr><th>Długość [{{ units.symbol() }}]</th><th>Zużyte</th><th>Dostępne</th><th>Zostaje</th>@if (price()) { <th>Koszt</th> }</tr></thead>
             <tbody>
               @for (s of stock(); track s.length) {
                 <tr [class.muted]="s.used === 0">
-                  <td class="mono">{{ s.length | number: '1.0-2' }}</td>
+                  <td class="mono">{{ s.length | len: 'bare' }}</td>
                   <td class="mono"><b>{{ s.used }}</b></td>
                   <td class="mono">{{ s.available ?? '—' }}</td>
                   <td class="mono">{{ s.available === null ? '—' : s.available - s.used }}</td>
@@ -41,11 +42,11 @@ import { cutPlan, pieceRows, stockRows, totals } from './summary';
         <section>
           <h3>Odcinki</h3>
           <table class="tbl">
-            <thead><tr><th>Długość</th><th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
+            <thead><tr><th>Długość [{{ units.symbol() }}]</th><th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
             <tbody>
               @for (p of pieces(); track p.length) {
                 <tr [class.warn]="p.missing > 0">
-                  <td class="mono">{{ p.length | number: '1.0-2' }}</td>
+                  <td class="mono">{{ p.length | len: 'bare' }}</td>
                   <td class="mono">{{ p.ordered }}</td>
                   <td class="mono"><b>{{ p.cut }}</b></td>
                   <td class="mono">{{ p.missing || '—' }}</td>
@@ -59,19 +60,19 @@ import { cutPlan, pieceRows, stockRows, totals } from './summary';
       <section>
         <h3>Lista cięć <span class="dim">— każdy rozkrój raz, z liczbą powtórzeń</span></h3>
         <table class="tbl">
-          <thead><tr><th>#</th><th>Pręt</th><th>Ile razy</th><th>Rozkrój</th><th>Resztka / pręt</th><th class="print-only">✓</th></tr></thead>
+          <thead><tr><th>#</th><th>Pręt [{{ units.symbol() }}]</th><th>Ile razy</th><th>Rozkrój</th><th>Resztka / pręt</th><th class="print-only">✓</th></tr></thead>
           <tbody>
             @for (row of plan(); track row.no) {
               <tr>
                 <td class="mono dim">{{ row.no }}</td>
-                <td class="mono">{{ row.stockLength | number: '1.0-2' }}</td>
+                <td class="mono">{{ row.stockLength | len: 'bare' }}</td>
                 <td class="mono"><b>{{ row.times }}×</b></td>
                 <td class="mono">
                   @for (l of row.layout; track l.length; let last = $last) {
-                    <span class="nowrap">{{ l.count }} × {{ l.length | number: '1.0-2' }}</span>@if (!last) { <span class="dim"> + </span> }
+                    <span class="nowrap">{{ l.count }} × {{ l.length | len: 'bare' }}</span>@if (!last) { <span class="dim"> + </span> }
                   }
                 </td>
-                <td class="mono">{{ row.offcut | number: '1.0-2' }}</td>
+                <td class="mono">{{ row.offcut | len: 'bare' }}</td>
                 <td class="print-only box"></td>
               </tr>
             }
@@ -80,8 +81,8 @@ import { cutPlan, pieceRows, stockRows, totals } from './summary';
       </section>
 
       <p class="dim foot">
-        Materiał {{ t().material | number: '1.0-2' }} · odcinki {{ t().net | number: '1.0-2' }} · rzaz {{ t().kerfLoss | number: '1.0-2' }}
-        · resztki {{ t().offcuts | number: '1.0-2' }} · cięć {{ r.resultCutCount }}
+        Materiał {{ t().material | len }} · odcinki {{ t().net | len }} · rzaz {{ t().kerfLoss | len }}
+        · resztki {{ t().offcuts | len }} · cięć {{ r.resultCutCount }}
       </p>
     </div>
   `,
@@ -93,6 +94,7 @@ export class OneDDetails {
   readonly currency = input('zł');
 
   protected readonly today = new Date();
+  protected readonly units = inject(UnitService);
   protected readonly price = computed(() => this.project().cutOptions.optionPrice);
   private readonly kerf = computed(() => this.project().cutOptions.optionSzrank ?? 0);
   protected readonly stock = computed(() => stockRows(this.result(), this.project()));

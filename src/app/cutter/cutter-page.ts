@@ -11,6 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ALGORITHMS, ANON_MAX_CUTS, ANON_MAX_STOCK, MAX_PROJECTS, Project } from '../core/models';
 import { NumInput } from '../core/num-input';
 import { ProjectStore } from '../core/project.store';
+import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_1D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
@@ -41,6 +42,7 @@ import { ResultsView } from './results-view';
 })
 export class CutterPage {
   protected readonly store = inject(ProjectStore);
+  protected readonly units = inject(UnitService);
   private readonly dialog = inject(MatDialog);
 
   protected readonly anonMaxStock = ANON_MAX_STOCK;

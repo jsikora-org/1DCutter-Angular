@@ -15,6 +15,7 @@ import {
   defaultProject,
 } from './models';
 import { parseResults } from './results';
+import { UnitService, isUnit } from './units';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
 import { EXPORT_HEADER_1D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
@@ -41,6 +42,7 @@ export class ProjectStore {
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
   private readonly history = new History<Project>();
+  private readonly units = inject(UnitService);
 
   readonly project = signal<Project>(defaultProject());
   readonly user = signal<User | null>(null);
@@ -72,6 +74,14 @@ export class ProjectStore {
       untracked(() => void this.load());
     });
     inject(SaveRegistry).register(() => this.flush());
+    // zmiana jednostki przez użytkownika -> zapis w profilu (po zalogowaniu)
+    effect(() => {
+      if (this.units.changed() === 0) return;
+      const unit = this.units.unit();
+      untracked(() => {
+        if (this.loggedIn()) this.api.updateUser({ unit }).subscribe({ next: (u) => this.user.set(u), error: () => undefined });
+      });
+    });
     // Dłuższy debounce = większe okno na niezapisane zmiany; przy zamknięciu/ukryciu karty zapisujemy od razu.
     const flushNow = () => void this.flush();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
@@ -272,6 +282,7 @@ export class ProjectStore {
 
   private applyUser(u: User): void {
     if (u.activeProjectModel.id !== this.project().id) this.history.reset();
+    if (isUnit(u.unit) && u.unit !== this.units.unit()) this.units.set(u.unit, false);
     this.user.set(u);
     this.projects.set(u.savedProjectModels);
     this.project.set(u.activeProjectModel);

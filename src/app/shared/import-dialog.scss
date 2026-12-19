@@ -84,3 +84,12 @@
 .error {
   color: #f43f5e;
 }
+
+.unit select {
+  font: inherit;
+  padding: 0.2rem;
+  border-radius: 6px;
+  background: var(--oc-field-bg);
+  color: var(--oc-text);
+  border: 1px solid var(--oc-glass-border);
+}

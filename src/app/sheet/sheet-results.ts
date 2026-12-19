@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { UNIT_PIPES } from '../core/units';
 import { PrintService } from '../shared/print.service';
 import { SheetLabels } from './labels';
 import { partColor } from './models';
@@ -14,7 +15,7 @@ import { SheetStore } from './sheet.store';
 
 @Component({
   selector: 'app-sheet-results',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule, SheetSvg],
+  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-results.html',
   styleUrl: './sheet-results.scss',
@@ -44,10 +45,6 @@ export class SheetResults {
 
   protected color(i: number): string {
     return partColor(i);
-  }
-
-  protected m2(mm2: number): number {
-    return mm2 / 1_000_000;
   }
 
   protected openDetails(): void {

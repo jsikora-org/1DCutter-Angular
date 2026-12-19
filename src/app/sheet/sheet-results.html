@@ -18,29 +18,29 @@
     <div class="stat">
       <span class="stat__label">Płyty</span>
       <span class="stat__value mono">{{ s.sheets }} szt.</span>
-      <span class="stat__sub dim mono">{{ m2(s.sheetArea) | number: '1.2-2' }} m²</span>
+      <span class="stat__sub dim mono">{{ s.sheetArea | area }}</span>
     </div>
     <div class="stat">
       <span class="stat__label">Wykorzystanie</span>
       <span class="stat__value mono">{{ s.utilization * 100 | number: '1.1-1' }}%</span>
-      <span class="stat__sub dim mono">{{ s.parts }} formatek · {{ m2(s.partsArea) | number: '1.2-2' }} m²</span>
+      <span class="stat__sub dim mono">{{ s.parts }} formatek · {{ s.partsArea | area }}</span>
     </div>
     <div class="stat">
       <span class="stat__label">Odpad</span>
-      <span class="stat__value mono">{{ m2(s.wasteArea) | number: '1.2-2' }} m²</span>
-      <span class="stat__sub dim mono">w tym do wykorzystania {{ m2(s.usableOffcutArea) | number: '1.2-2' }} m²</span>
+      <span class="stat__value mono">{{ s.wasteArea | area }}</span>
+      <span class="stat__sub dim mono">w tym do wykorzystania {{ s.usableOffcutArea | area }}</span>
     </div>
     @if (s.cuts > 0) {
       <div class="stat">
         <span class="stat__label">Cięcia</span>
         <span class="stat__value mono">{{ s.cuts }}</span>
-        <span class="stat__sub dim mono">{{ s.cutLength / 1000 | number: '1.1-1' }} mb</span>
+        <span class="stat__sub dim mono">{{ s.cutLength | run }}</span>
       </div>
     }
     @if (s.edgeBanding > 0) {
       <div class="stat">
         <span class="stat__label">Okleina</span>
-        <span class="stat__value mono">{{ s.edgeBanding / 1000 | number: '1.1-1' }} mb</span>
+        <span class="stat__value mono">{{ s.edgeBanding | run }}</span>
         <span class="stat__sub dim">bez zapasu na obróbkę</span>
       </div>
     }
@@ -55,7 +55,7 @@
   @if (usedStock().length > 1) {
     <div class="stock dim">
       @for (u of usedStock(); track u.stockIndex) {
-        <span class="chip">{{ u.used }} × {{ u.name || 'Płyta' }} {{ u.length }}×{{ u.width }}</span>
+        <span class="chip">{{ u.used }} × {{ u.name || 'Płyta' }} {{ u.length | len: 'bare' }}×{{ u.width | len }}</span>
       }
     </div>
   }
@@ -69,7 +69,7 @@
           @for (u of r.unplaced; track u.partIndex) {
             <li>
               <span class="dot" [style.background]="color(u.partIndex)"></span>
-              {{ u.name || 'Pozycja ' + (u.partIndex + 1) }} <span class="mono">{{ u.length }} × {{ u.width }}</span> × {{ u.count }}
+              {{ u.name || 'Pozycja ' + (u.partIndex + 1) }} <span class="mono">{{ u.length | len: 'bare' }} × {{ u.width | len }}</span> × {{ u.count }}
               — <span class="dim">{{ u.reason }}</span>
             </li>
           }
@@ -95,7 +95,7 @@
       <section class="sheet">
         <h3>
           <span class="mono">#{{ firstSheetNo()[i] }}@if (l.count > 1) {–{{ firstSheetNo()[i] + l.count - 1 }}}</span>
-          {{ l.name || 'Płyta' }} <span class="mono dim">{{ l.length }} × {{ l.width }}</span>
+          {{ l.name || 'Płyta' }} <span class="mono dim">{{ l.length | len: 'bare' }} × {{ l.width | len }}</span>
           @if (l.count > 1) { <span class="badge">{{ l.count }}× ten sam rozkrój</span> }
           <span class="spacer"></span>
           <span class="dim mono">{{ l.utilization * 100 | number: '1.1-1' }}% · {{ l.parts.length }} szt.</span>

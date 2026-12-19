@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { UNIT_PIPES, UnitService } from '../core/units';
 import { PrintService } from '../shared/print.service';
 import { PlacedPart, Result2D, SheetLayout, SheetProject, partColor } from './models';
 import { SheetSvg } from './sheet-svg';
@@ -31,7 +32,7 @@ export function groupParts(parts: PlacedPart[]): PartGroup[] {
 /** Szczegóły 2D: każda płyta z podglądem, listą formatek i kolejnością cięć — w dialogu i na wydruku. */
 @Component({
   selector: 'app-sheet-details',
-  imports: [DatePipe, DecimalPipe, SheetSvg],
+  imports: [DatePipe, DecimalPipe, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-details.html',
   styleUrl: './sheet-details.scss',
@@ -42,6 +43,7 @@ export class SheetDetails {
   readonly currency = input('zł');
 
   protected readonly today = new Date();
+  protected readonly units = inject(UnitService);
   protected readonly groups = computed(() => this.result().sheets.map((s) => groupParts(s.parts)));
   protected readonly firstNo = computed(() => {
     let n = 1;

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { UnitService } from '../core/units';
 import qrcode from 'qrcode-generator';
 import { Part, Result2D, SheetProject, partColor } from './models';
 
@@ -58,6 +59,7 @@ interface Label {
 export class SheetLabels {
   readonly result = input.required<Result2D>();
   readonly project = input.required<SheetProject>();
+  private readonly units = inject(UnitService);
 
   protected readonly labels = computed<Label[]>(() => {
     const out: Label[] = [];
@@ -74,10 +76,10 @@ export class SheetLabels {
           out.push({
             no: `#${p.partIndex + 1}`,
             name,
-            dims: `${src?.length ?? len} × ${src?.width ?? wid}`,
+            dims: `${this.units.format(src?.length ?? len, true)} × ${this.units.format(src?.width ?? wid)}`,
             edges: src ?? { edgeL1: false, edgeL2: false, edgeW1: false, edgeW2: false },
             sheet: `płyta ${sheetNo}`,
-            material: [src?.material, src?.thickness ? `${src.thickness} mm` : null].filter(Boolean).join(' '),
+            material: [src?.material, src?.thickness ? this.units.format(src.thickness) : null].filter(Boolean).join(' '),
             color: partColor(p.partIndex),
             qr: qrDataUrl(code),
           });

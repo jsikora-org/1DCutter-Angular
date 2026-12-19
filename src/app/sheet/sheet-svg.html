@@ -4,11 +4,11 @@
     @if (hovered(); as h) {
       <span class="dot" [style.background]="color(h.partIndex)"></span>
       <b>{{ h.name || 'Formatka ' + (h.partIndex + 1) }}</b>
-      <span class="mono">{{ h.length | number: '1.0-1' }} × {{ h.width | number: '1.0-1' }}</span>
+      <span class="mono">{{ h.length | len: 'bare' }} × {{ h.width | len }}</span>
       @if (h.rotated) { <span class="dim">· obrócona</span> }
       @if (source(h)?.grain) { <span class="dim">· słój</span> }
       @if (edgeLabel(h)) { <span class="dim">· {{ edgeLabel(h) }}</span> }
-      <span class="dim mono">· x {{ h.x | number: '1.0-1' }}, y {{ h.y | number: '1.0-1' }}</span>
+      <span class="dim mono">· x {{ h.x | len: 'bare' }}, y {{ h.y | len: 'bare' }}</span>
     } @else {
       <span class="dim">Najedź na formatkę, żeby zobaczyć wymiary</span>
     }
@@ -16,7 +16,7 @@
 }
 
 <svg class="svg" [attr.viewBox]="'0 0 ' + l.length + ' ' + l.width" preserveAspectRatio="xMidYMid meet"
-  role="img" [attr.aria-label]="'Płyta ' + l.length + ' × ' + l.width">
+  role="img" [attr.aria-label]="'Płyta ' + (l.length | len: 'bare') + ' × ' + (l.width | len)">
   <defs>
     <pattern [attr.id]="id + '-waste'" patternUnits="userSpaceOnUse" [attr.width]="stroke() * 14" [attr.height]="stroke() * 14"
       patternTransform="rotate(45)">
@@ -41,7 +41,7 @@
   @for (o of l.offcuts; track $index) {
     <rect class="offcut" [class.offcut--usable]="o.usable" [attr.x]="o.x" [attr.y]="o.y" [attr.width]="o.length" [attr.height]="o.width"
       [attr.fill]="o.usable ? null : 'url(#' + id + '-waste)'" [attr.stroke-width]="stroke() * 1.5">
-      <title>{{ o.usable ? 'Resztka do wykorzystania' : 'Odpad' }}: {{ o.length | number: '1.0-0' }} × {{ o.width | number: '1.0-0' }}</title>
+      <title>{{ o.usable ? 'Resztka do wykorzystania' : 'Odpad' }}: {{ o.length | len: 'bare' }} × {{ o.width | len }}</title>
     </rect>
   }
 
@@ -61,7 +61,7 @@
         <text [attr.x]="p.x + p.length / 2" [attr.y]="p.y + p.width / 2" [attr.font-size]="fontSize()" class="part__label"
           dominant-baseline="central" text-anchor="middle">{{ p.partIndex + 1 }}</text>
       }
-      <title>{{ p.name || 'Formatka ' + (p.partIndex + 1) }}: {{ p.length | number: '1.0-1' }} × {{ p.width | number: '1.0-1' }}</title>
+      <title>{{ p.name || 'Formatka ' + (p.partIndex + 1) }}: {{ p.length | len: 'bare' }} × {{ p.width | len }}</title>
     </g>
   }
 

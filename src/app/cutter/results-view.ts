@@ -6,12 +6,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ALGORITHMS, CutResult, Project, ResultBar } from '../core/models';
 import { expandBars, groupRemaining, remainingPieceCount } from '../core/results';
+import { UNIT_PIPES, UnitService } from '../core/units';
 import { OneDDetailsData, OneDDetailsDialog } from './details';
 import { times, totals } from './summary';
 
 @Component({
   selector: 'app-results-view',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatTooltipModule, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './results-view.html',
   styleUrl: './results-view.scss',
@@ -58,8 +59,10 @@ export class ResultsView {
   protected readonly remaining = computed(() => groupRemaining(this.result()?.resultRemainingPieces ?? []));
   protected readonly remainingCount = computed(() => remainingPieceCount(this.result()?.resultRemainingPieces ?? []));
 
+  private readonly units = inject(UnitService);
+
   protected pieceLabel(pieces: { barText: string }[]): string {
-    return pieces.map((p) => p.barText.replace(/\.0$/, '')).join(' + ');
+    return pieces.map((p) => this.units.format(Number(p.barText), true)).join(' + ');
   }
 
   protected kerfPercent(bar: ResultBar): number {

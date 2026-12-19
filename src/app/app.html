@@ -15,6 +15,18 @@
     </nav>
 
     <div class="topbar__actions">
+      <button mat-button type="button" class="unit" [matMenuTriggerFor]="unitMenu" matTooltip="Jednostka długości">
+        <mat-icon>straighten</mat-icon> {{ units.symbol() }}
+      </button>
+      <mat-menu #unitMenu="matMenu">
+        @for (u of unitList; track u.id) {
+          <button mat-menu-item type="button" (click)="units.set(u.id)">
+            <mat-icon>{{ units.unit() === u.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+            {{ u.label }} ({{ u.symbol }})
+          </button>
+        }
+      </mat-menu>
+
       <button mat-icon-button type="button" (click)="theme.toggle()"
         [matTooltip]="theme.isLight() ? 'Tryb ciemny' : 'Tryb jasny'"
         [attr.aria-label]="theme.isLight() ? 'Włącz tryb ciemny' : 'Włącz tryb jasny'">
