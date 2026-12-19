@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  // API_URL: 'https://onedcutter.herokuapp.com'
-  API_URL: 'http://localhost:8080'
+  // Względny URL — nginx w obrazie web proxy'uje /api/ do backendu w klastrze (nginx.conf).
+  API_URL: '/api'
 };

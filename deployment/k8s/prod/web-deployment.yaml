@@ -1,0 +1,51 @@
+# `proxy_pass http://onedcutter-backend:8080/` w nginx.conf wymaga Service `onedcutter-backend`
+# w tym samym namespace (repo 1DCutter-Back, deployment/k8s/prod/services.yaml).
+# 1 replika — demo, niski ruch; maxUnavailable:0/maxSurge:1 daje rollout bez przestoju.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: onedcutter-web
+  namespace: onedcutter-prod
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: onedcutter-web
+  template:
+    metadata:
+      labels:
+        app: onedcutter-web
+    spec:
+      imagePullSecrets:
+        - name: ghcr-secret
+      containers:
+        - name: onedcutter-web
+          # WEB_SHA podstawiane przez envsubst w CI (.github/workflows/deploy-prod-k3s.yml).
+          image: ghcr.io/${GHCR_OWNER}/onedcutter-web:prod-${WEB_SHA}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          startupProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 3
+            failureThreshold: 10
+          livenessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /, port: 80 }
+            periodSeconds: 10
+            failureThreshold: 2
+          resources:
+            requests:
+              memory: "16Mi"
+              cpu: "25m"
+            limits:
+              memory: "64Mi"

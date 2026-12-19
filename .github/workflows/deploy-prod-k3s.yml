@@ -1,0 +1,71 @@
+name: Deploy PROD (k3s)
+
+# Wzorem deploy-prod-k3s.yml w dev-whisper, ale bez joba `changes` — 1DCutter to dwa osobne repo
+# (to: web, 1DCutter-Back: backend), więc każdy push na main tego repo buduje i wdraża tylko web.
+# Oba repo wdrażają do wspólnego namespace onedcutter-prod.
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - main
+
+env:
+  REGISTRY: ghcr.io
+  WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/onedcutter-web
+
+jobs:
+  build:
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.WEB_IMAGE }}:prod,${{ env.WEB_IMAGE }}:prod-${{ github.sha }}
+          cache-from: type=local,src=/home/chodzi/buildx-cache/onedcutter-web
+          cache-to: type=local,dest=/home/chodzi/buildx-cache/onedcutter-web,mode=max
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+    environment: prod
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Runner ma trwale skonfigurowany ~/.kube/config (jak w dev-whisper/CarWash).
+      - name: Deploy to k3s
+        env:
+          WEB_SHA: ${{ github.sha }}
+          GHCR_OWNER: ${{ github.repository_owner }}
+          GH_USER: ${{ github.actor }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd deployment/k8s/prod
+
+          kubectl apply -f namespace.yaml
+          ./create-secrets.sh
+
+          for f in web-deployment.yaml services.yaml; do
+            envsubst < "$f" | kubectl apply -f -
+          done
+
+          kubectl -n onedcutter-prod rollout status deployment/onedcutter-web --timeout=3m

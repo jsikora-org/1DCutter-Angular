@@ -1,0 +1,33 @@
+# Jedyny publiczny punkt wejścia 1DCuttera — backend dostępny tylko przez nginx (/api/).
+# VIP 192.168.0.81 współdzielony z innymi projektami (kube-vip: wiele Service'ów, różne porty).
+# Port 5593 wolny w chwili pisania (zajęte: 5550, 5551, 5558, 5559, 5560, 5569, 5590, 5591,
+# 5592, 8844, 8845). NPM: cutter.<domena> -> 192.168.0.81:5593.
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: onedcutter-web
+  namespace: onedcutter-prod
+spec:
+  type: ClusterIP
+  selector:
+    app: onedcutter-web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: onedcutter-web-lb
+  namespace: onedcutter-prod
+spec:
+  type: LoadBalancer
+  loadBalancerClass: kube-vip.io/kube-vip-class
+  loadBalancerIP: 192.168.0.81
+  selector:
+    app: onedcutter-web
+  ports:
+    - port: 5593
+      targetPort: 80
+      name: http
