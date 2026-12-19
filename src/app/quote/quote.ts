@@ -1,3 +1,5 @@
+import { t } from '../core/i18n';
+
 /** Wycena: pozycje (auto z wyniku + własne), marża, VAT. Czyste funkcje — testowane w quote.spec.ts. */
 
 export interface QuoteLine {
@@ -52,13 +54,13 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 export function autoLines(src: QuoteSource, s: QuoteSettings): QuoteLine[] {
   const lines = src.material.filter((l) => l.qty > 0).map((l) => ({ ...l }));
   if (src.mode === '2D' && src.edgeMeters > 0 && s.edgePricePerM > 0) {
-    lines.push({ name: 'Okleinowanie', qty: round2(src.edgeMeters), unit: 'mb', price: s.edgePricePerM });
+    lines.push({ name: t('Okleinowanie'), qty: round2(src.edgeMeters), unit: t('mb'), price: s.edgePricePerM });
   }
   if (src.mode === '2D' && src.cutMeters > 0 && s.cutPricePerM > 0) {
-    lines.push({ name: 'Cięcie (piła formatowa)', qty: round2(src.cutMeters), unit: 'mb', price: s.cutPricePerM });
+    lines.push({ name: t('Cięcie (piła formatowa)'), qty: round2(src.cutMeters), unit: t('mb'), price: s.cutPricePerM });
   }
   if (src.mode === '1D' && src.cuts > 0 && s.cutPricePerCut > 0) {
-    lines.push({ name: 'Cięcie', qty: src.cuts, unit: 'szt.', price: s.cutPricePerCut });
+    lines.push({ name: t('Cięcie'), qty: src.cuts, unit: t('szt.'), price: s.cutPricePerCut });
   }
   return lines;
 }

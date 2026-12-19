@@ -7,11 +7,12 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { NumInput } from '../core/num-input';
 import { UNIT_PIPES, UnitService } from '../core/units';
 import { InventoryStore, Offcut, OffcutKind } from './inventory.store';
+import { TPipe } from '../core/i18n';
 
 /** Podgląd i edycja magazynu resztek (1D albo 2D). */
 @Component({
   selector: 'app-inventory-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule, NumInput, ...UNIT_PIPES],
+  imports: [TPipe, DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule, NumInput, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './inventory-dialog.html',
   styleUrl: './inventory-dialog.scss',

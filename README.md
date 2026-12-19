@@ -16,6 +16,16 @@ Live: https://cutter.jsikora.uk/
 - Szybkie wprowadzanie: Enter = następny wiersz, wklejanie kolumn z Excela.
 - Import CSV/TXT z mapowaniem kolumn (zapamiętywanym), eksport CSV.
 - Bez konta: projekt w przeglądarce, z limitami.
+- **Magazyn resztek** (1D i 2D): optymalizator zużywa je przed nowym materiałem; „Rozlicz z magazynem” zdejmuje zużyte
+  i dodaje nowe użyteczne resztki.
+- **Historia obliczeń** (6 ostatnich) i **porównanie wariantów** obok siebie, z przywracaniem.
+- **Tryb warsztatowy** (`/1d/warsztat`, `/2d/warsztat`): duży widok na tablet, odhaczanie, kolejne cięcia, blokada
+  wygaszania ekranu; PWA działa offline (zmiany wysyłane po powrocie sieci).
+- **Wycena dla klienta**: materiał, okleina, cięcie, własne pozycje, marża, VAT, logo — wydruk/PDF.
+- **Udostępnianie linkiem** tylko do odczytu (`/share/:token`), z możliwością wyłączenia.
+- **Jednostki** mm / cm / m / cale (dane zawsze w mm) i **wersja angielska** (przełącznik w pasku; słownik `core/i18n-en.ts`,
+  polski tekst jest kluczem).
+- 1D: **cięcia pod kątem** (kąty przy odcinkach, skośne końce na wizualizacji).
 
 ## Format CSV (eksport, propozycja kontraktu dla woodworks)
 

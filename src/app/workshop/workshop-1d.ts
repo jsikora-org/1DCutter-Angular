@@ -7,6 +7,7 @@ import { ProjectStore } from '../core/project.store';
 import { UNIT_PIPES } from '../core/units';
 import { cutPlan } from '../cutter/summary';
 import { ScreenWakeLock, setDone, toggle } from './progress';
+import { TPipe, t } from '../core/i18n';
 
 interface WorkBar {
   key: string;
@@ -21,7 +22,7 @@ interface WorkBar {
 /** Tryb warsztatowy 1D: pręt po pręcie, duże kafelki, odhaczanie dotknięciem. */
 @Component({
   selector: 'app-workshop-1d',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, ...UNIT_PIPES],
+  imports: [TPipe, RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workshop-1d.html',
   styleUrls: ['./workshop.scss', './workshop-1d.scss'],
@@ -73,7 +74,7 @@ export class Workshop1D implements OnDestroy {
   }
 
   protected reset(): void {
-    if (confirm('Wyzerować postęp?')) this.store.updateProgress(() => ({ done: [] }));
+    if (confirm(t('Wyzerować postęp?'))) this.store.updateProgress(() => ({ done: [] }));
   }
 
   protected all(): void {

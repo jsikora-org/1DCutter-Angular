@@ -2,34 +2,42 @@
   <header class="topbar">
     <a class="brand" routerLink="/">
       <mat-icon>straighten</mat-icon>
-      <span>Cutting Optimizer</span>
+      <span>{{ 'Cutting Optimizer' | t }}</span>
     </a>
 
-    <nav class="modes" aria-label="Tryb rozkroju">
+    <nav class="modes" [attr.aria-label]="'Tryb rozkroju' | t">
       <a class="mode" routerLink="/1d" routerLinkActive="mode--active" ariaCurrentWhenActive="page">
-        <mat-icon>horizontal_rule</mat-icon> 1D <span class="mode__sub">pręty, listwy</span>
+        <mat-icon>horizontal_rule</mat-icon> {{ '1D' | t }} <span class="mode__sub">{{ 'pręty, listwy' | t }}</span>
       </a>
       <a class="mode" routerLink="/2d" routerLinkActive="mode--active" ariaCurrentWhenActive="page">
-        <mat-icon>grid_view</mat-icon> 2D <span class="mode__sub">płyty, formatki</span>
+        <mat-icon>grid_view</mat-icon> {{ '2D' | t }} <span class="mode__sub">{{ 'płyty, formatki' | t }}</span>
       </a>
     </nav>
 
     <div class="topbar__actions">
-      <button mat-button type="button" class="unit" [matMenuTriggerFor]="unitMenu" matTooltip="Jednostka długości">
+      <button mat-button type="button" class="unit" [matMenuTriggerFor]="unitMenu" [matTooltip]="'Jednostka długości' | t">
         <mat-icon>straighten</mat-icon> {{ units.symbol() }}
       </button>
       <mat-menu #unitMenu="matMenu">
         @for (u of unitList; track u.id) {
           <button mat-menu-item type="button" (click)="units.set(u.id)">
             <mat-icon>{{ units.unit() === u.id ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
-            {{ u.label }} ({{ u.symbol }})
+            {{ u.label | t }} ({{ u.symbol }})
           </button>
         }
       </mat-menu>
 
+      <button mat-button type="button" class="lang" [matMenuTriggerFor]="langMenu" [matTooltip]="'Język' | t">
+        <mat-icon>translate</mat-icon> {{ lang.toUpperCase() }}
+      </button>
+      <mat-menu #langMenu="matMenu">
+        <button mat-menu-item type="button" (click)="setLang('pl')">Polski</button>
+        <button mat-menu-item type="button" (click)="setLang('en')">English</button>
+      </mat-menu>
+
       <button mat-icon-button type="button" (click)="theme.toggle()"
-        [matTooltip]="theme.isLight() ? 'Tryb ciemny' : 'Tryb jasny'"
-        [attr.aria-label]="theme.isLight() ? 'Włącz tryb ciemny' : 'Włącz tryb jasny'">
+        [matTooltip]="theme.isLight() ? ('Tryb ciemny' | t) : ('Tryb jasny' | t)"
+        [attr.aria-label]="theme.isLight() ? ('Włącz tryb ciemny' | t) : ('Włącz tryb jasny' | t)">
         <mat-icon>{{ theme.isLight() ? 'dark_mode' : 'light_mode' }}</mat-icon>
       </button>
 
@@ -38,12 +46,12 @@
           <mat-icon>account_circle</mat-icon> {{ auth.username() }}
         </button>
         <mat-menu #userMenu="matMenu" xPosition="before">
-          <button mat-menu-item type="button" (click)="openProfile()"><mat-icon>person</mat-icon> Mój profil</button>
-          <button mat-menu-item type="button" (click)="logout()"><mat-icon>logout</mat-icon> Wyloguj</button>
+          <button mat-menu-item type="button" (click)="openProfile()"><mat-icon>person</mat-icon> {{ 'Mój profil' | t }}</button>
+          <button mat-menu-item type="button" (click)="logout()"><mat-icon>logout</mat-icon> {{ 'Wyloguj' | t }}</button>
         </mat-menu>
       } @else {
-        <a mat-button routerLink="/register">Załóż konto</a>
-        <a mat-flat-button routerLink="/login"><mat-icon>login</mat-icon> Zaloguj</a>
+        <a mat-button routerLink="/register">{{ 'Załóż konto' | t }}</a>
+        <a mat-flat-button routerLink="/login"><mat-icon>login</mat-icon> {{ 'Zaloguj' | t }}</a>
       }
     </div>
   </header>

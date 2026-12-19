@@ -11,10 +11,11 @@ import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { ProjectStore } from '../core/project.store';
+import { TPipe, t } from '../core/i18n';
 
 @Component({
   selector: 'app-profile-dialog',
-  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule],
+  imports: [TPipe, FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatTabsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-dialog.html',
   styleUrl: './profile-dialog.scss',
@@ -82,7 +83,7 @@ export class ProfileDialog {
   }
 
   protected async deleteAccount(): Promise<void> {
-    if (!confirm('Na pewno usunąć konto razem ze wszystkimi projektami? Tego nie da się cofnąć.')) return;
+    if (!confirm(t('Na pewno usunąć konto razem ze wszystkimi projektami? Tego nie da się cofnąć.'))) return;
     await this.run(async () => {
       await firstValueFrom(this.api.deleteAccount(this.deletePassword));
       this.auth.logout();

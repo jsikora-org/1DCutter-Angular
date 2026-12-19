@@ -1,5 +1,6 @@
 import { ALGORITHMS, CutResult, Project, ResultBar } from '../core/models';
 import { Metrics } from '../shared/calc-history';
+import { t } from '../core/i18n';
 
 /** Zestawienia wyniku 1D (czyste funkcje — wspólne dla widoku, szczegółów i wydruku). */
 
@@ -139,10 +140,10 @@ export function metrics1D(r: CutResult): Metrics {
 }
 
 export function label1D(p: Project, r: CutResult): string {
-  const algo = ALGORITHMS.find((a) => a.id === (r.algorithm ?? p.cutOptions.algorithm))?.label ?? 'First Fit';
-  const kerf = p.cutOptions.optionSzrank ? ` · rzaz ${p.cutOptions.optionSzrank}` : '';
+  const algo = t(ALGORITHMS.find((a) => a.id === (r.algorithm ?? p.cutOptions.algorithm))?.label ?? 'First Fit');
+  const kerf = p.cutOptions.optionSzrank ? ` · ${t('rzaz')} ${p.cutOptions.optionSzrank}` : '';
   const stock = p.stockList.map((s) => s.stockLength).filter(Boolean).join('/');
-  return `${algo}${kerf} · surowiec ${stock}`;
+  return `${algo}${kerf} · ${t('surowiec')} ${stock}`;
 }
 
 /** Kąty cięcia dla długości (pierwsza pozycja listy o tej długości); null = proste końce. */

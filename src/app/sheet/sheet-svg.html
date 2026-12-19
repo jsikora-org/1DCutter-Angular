@@ -3,20 +3,20 @@
   <div class="info" aria-live="polite">
     @if (hovered(); as h) {
       <span class="dot" [style.background]="color(h.partIndex)"></span>
-      <b>{{ h.name || 'Formatka ' + (h.partIndex + 1) }}</b>
+      <b>{{ h.name || ('Formatka ' | t) + (h.partIndex + 1) }}</b>
       <span class="mono">{{ h.length | len: 'bare' }} × {{ h.width | len }}</span>
-      @if (h.rotated) { <span class="dim">· obrócona</span> }
-      @if (source(h)?.grain) { <span class="dim">· słój</span> }
+      @if (h.rotated) { <span class="dim">{{ '· obrócona' | t }}</span> }
+      @if (source(h)?.grain) { <span class="dim">{{ '· słój' | t }}</span> }
       @if (edgeLabel(h)) { <span class="dim">· {{ edgeLabel(h) }}</span> }
-      <span class="dim mono">· x {{ h.x | len: 'bare' }}, y {{ h.y | len: 'bare' }}</span>
+      <span class="dim mono">{{ '· x' | t }} {{ h.x | len: 'bare' }}{{ ', y' | t }} {{ h.y | len: 'bare' }}</span>
     } @else {
-      <span class="dim">Najedź na formatkę, żeby zobaczyć wymiary</span>
+      <span class="dim">{{ 'Najedź na formatkę, żeby zobaczyć wymiary' | t }}</span>
     }
   </div>
 }
 
 <svg class="svg" [attr.viewBox]="'0 0 ' + l.length + ' ' + l.width" preserveAspectRatio="xMidYMid meet"
-  role="img" [attr.aria-label]="'Płyta ' + (l.length | len: 'bare') + ' × ' + (l.width | len)">
+  role="img" [attr.aria-label]="('Płyta ' | t) + (l.length | len: 'bare') + ' × ' + (l.width | len)">
   <defs>
     <pattern [attr.id]="id + '-waste'" patternUnits="userSpaceOnUse" [attr.width]="stroke() * 14" [attr.height]="stroke() * 14"
       patternTransform="rotate(45)">
@@ -41,7 +41,7 @@
   @for (o of l.offcuts; track $index) {
     <rect class="offcut" [class.offcut--usable]="o.usable" [attr.x]="o.x" [attr.y]="o.y" [attr.width]="o.length" [attr.height]="o.width"
       [attr.fill]="o.usable ? null : 'url(#' + id + '-waste)'" [attr.stroke-width]="stroke() * 1.5">
-      <title>{{ o.usable ? 'Resztka do wykorzystania' : 'Odpad' }}: {{ o.length | len: 'bare' }} × {{ o.width | len }}</title>
+      <title>{{ o.usable ? ('Resztka do wykorzystania' | t) : ('Odpad' | t) }}: {{ o.length | len: 'bare' }} × {{ o.width | len }}</title>
     </rect>
   }
 
@@ -62,7 +62,7 @@
         <text [attr.x]="p.x + p.length / 2" [attr.y]="p.y + p.width / 2" [attr.font-size]="fontSize()" class="part__label"
           dominant-baseline="central" text-anchor="middle">{{ p.partIndex + 1 }}</text>
       }
-      <title>{{ p.name || 'Formatka ' + (p.partIndex + 1) }}: {{ p.length | len: 'bare' }} × {{ p.width | len }}</title>
+      <title>{{ p.name || ('Formatka ' | t) + (p.partIndex + 1) }}: {{ p.length | len: 'bare' }} × {{ p.width | len }}</title>
     </g>
   }
 

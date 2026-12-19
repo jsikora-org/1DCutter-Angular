@@ -2,51 +2,51 @@
 @if (!r) {
   <div class="empty dim">
     <mat-icon>grid_view</mat-icon>
-    <p>Wpisz płyty i formatki, potem kliknij <b>Oblicz</b>.</p>
+    <p>{{ 'Wpisz płyty i formatki, potem kliknij' | t }} <b>{{ 'Oblicz' | t }}</b>.</p>
   </div>
 } @else {
   @let s = r.summary;
   <div class="method dim">
-    <span>{{ s.guillotine ? 'Cięcie gilotynowe (piła formatowa)' : 'Cięcie swobodne (CNC)' }}</span>
-    <span>· {{ s.timeMs | number }} ms</span>
+    <span>{{ s.guillotine ? ('Cięcie gilotynowe (piła formatowa)' | t) : ('Cięcie swobodne (CNC)' | t) }}</span>
+    <span>· {{ s.timeMs | number }} {{ 'ms' | t }}</span>
     <span class="spacer"></span>
-    <button mat-stroked-button type="button" (click)="printLabels()"><mat-icon>label</mat-icon> Etykiety</button>
-    <button mat-stroked-button type="button" (click)="openDetails()"><mat-icon>list_alt</mat-icon> Szczegóły i lista cięć</button>
+    <button mat-stroked-button type="button" (click)="printLabels()"><mat-icon>label</mat-icon> {{ 'Etykiety' | t }}</button>
+    <button mat-stroked-button type="button" (click)="openDetails()"><mat-icon>list_alt</mat-icon> {{ 'Szczegóły i lista cięć' | t }}</button>
   </div>
 
   <div class="stats">
     <div class="stat">
-      <span class="stat__label">Płyty</span>
-      <span class="stat__value mono">{{ s.sheets }} szt.</span>
+      <span class="stat__label">{{ 'Płyty' | t }}</span>
+      <span class="stat__value mono">{{ s.sheets }} {{ 'szt.' | t }}</span>
       <span class="stat__sub dim mono">{{ s.sheetArea | area }}</span>
     </div>
     <div class="stat">
-      <span class="stat__label">Wykorzystanie</span>
+      <span class="stat__label">{{ 'Wykorzystanie' | t }}</span>
       <span class="stat__value mono">{{ s.utilization * 100 | number: '1.1-1' }}%</span>
-      <span class="stat__sub dim mono">{{ s.parts }} formatek · {{ s.partsArea | area }}</span>
+      <span class="stat__sub dim mono">{{ s.parts }} {{ 'formatek ·' | t }} {{ s.partsArea | area }}</span>
     </div>
     <div class="stat">
-      <span class="stat__label">Odpad</span>
+      <span class="stat__label">{{ 'Odpad' | t }}</span>
       <span class="stat__value mono">{{ s.wasteArea | area }}</span>
-      <span class="stat__sub dim mono">w tym do wykorzystania {{ s.usableOffcutArea | area }}</span>
+      <span class="stat__sub dim mono">{{ 'w tym do wykorzystania' | t }} {{ s.usableOffcutArea | area }}</span>
     </div>
     @if (s.cuts > 0) {
       <div class="stat">
-        <span class="stat__label">Cięcia</span>
+        <span class="stat__label">{{ 'Cięcia' | t }}</span>
         <span class="stat__value mono">{{ s.cuts }}</span>
         <span class="stat__sub dim mono">{{ s.cutLength | run }}</span>
       </div>
     }
     @if (s.edgeBanding > 0) {
       <div class="stat">
-        <span class="stat__label">Okleina</span>
+        <span class="stat__label">{{ 'Okleina' | t }}</span>
         <span class="stat__value mono">{{ s.edgeBanding | run }}</span>
-        <span class="stat__sub dim">bez zapasu na obróbkę</span>
+        <span class="stat__sub dim">{{ 'bez zapasu na obróbkę' | t }}</span>
       </div>
     }
     @if (priced()) {
       <div class="stat">
-        <span class="stat__label">Koszt płyt</span>
+        <span class="stat__label">{{ 'Koszt płyt' | t }}</span>
         <span class="stat__value mono">{{ s.cost | number: '1.2-2' }} {{ store.currency() }}</span>
       </div>
     }
@@ -55,7 +55,7 @@
   @if (usedStock().length > 1) {
     <div class="stock dim">
       @for (u of usedStock(); track u.stockIndex) {
-        <span class="chip">{{ u.used }} × {{ u.name || 'Płyta' }} {{ u.length | len: 'bare' }}×{{ u.width | len }}</span>
+        <span class="chip">{{ u.used }} × {{ u.name || ('Płyta' | t) }} {{ u.length | len: 'bare' }}×{{ u.width | len }}</span>
       }
     </div>
   }
@@ -64,29 +64,29 @@
     <div class="alert alert--warn">
       <mat-icon>warning</mat-icon>
       <div>
-        <b>Nie wszystko się zmieściło ({{ unplacedCount() }} szt.):</b>
+        <b>{{ 'Nie wszystko się zmieściło (' | t }}{{ unplacedCount() }} {{ 'szt.):' | t }}</b>
         <ul>
           @for (u of r.unplaced; track u.partIndex) {
             <li>
               <span class="dot" [style.background]="color(u.partIndex)"></span>
-              {{ u.name || 'Pozycja ' + (u.partIndex + 1) }} <span class="mono">{{ u.length | len: 'bare' }} × {{ u.width | len }}</span> × {{ u.count }}
-              — <span class="dim">{{ u.reason }}</span>
+              {{ u.name || ('Pozycja ' | t) + (u.partIndex + 1) }} <span class="mono">{{ u.length | len: 'bare' }} × {{ u.width | len }}</span> × {{ u.count }}
+              — <span class="dim">{{ u.reason | t }}</span>
             </li>
           }
         </ul>
       </div>
     </div>
   } @else {
-    <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> Wszystkie formatki zmieściły się na płytach.</div>
+    <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> {{ 'Wszystkie formatki zmieściły się na płytach.' | t }}</div>
   }
 
   <div class="toggles">
-    <mat-slide-toggle [checked]="showNumbers()" (change)="showNumbers.set($event.checked)">Numery pozycji</mat-slide-toggle>
+    <mat-slide-toggle [checked]="showNumbers()" (change)="showNumbers.set($event.checked)">{{ 'Numery pozycji' | t }}</mat-slide-toggle>
     @if (s.guillotine) {
-      <mat-slide-toggle [checked]="showCuts()" (change)="showCuts.set($event.checked)">Linie i kolejność cięć</mat-slide-toggle>
+      <mat-slide-toggle [checked]="showCuts()" (change)="showCuts.set($event.checked)">{{ 'Linie i kolejność cięć' | t }}</mat-slide-toggle>
     }
     <span class="legend dim">
-      <i class="sw sw--usable"></i> resztka do wykorzystania <i class="sw sw--waste"></i> odpad
+      <i class="sw sw--usable"></i> {{ 'resztka do wykorzystania' | t }} <i class="sw sw--waste"></i> {{ 'odpad' | t }}
     </span>
   </div>
 
@@ -95,10 +95,10 @@
       <section class="sheet">
         <h3>
           <span class="mono">#{{ firstSheetNo()[i] }}@if (l.count > 1) {–{{ firstSheetNo()[i] + l.count - 1 }}}</span>
-          {{ l.name || 'Płyta' }} <span class="mono dim">{{ l.length | len: 'bare' }} × {{ l.width | len }}</span>
-          @if (l.count > 1) { <span class="badge">{{ l.count }}× ten sam rozkrój</span> }
+          {{ l.name || ('Płyta' | t) }} <span class="mono dim">{{ l.length | len: 'bare' }} × {{ l.width | len }}</span>
+          @if (l.count > 1) { <span class="badge">{{ l.count }}{{ '× ten sam rozkrój' | t }}</span> }
           <span class="spacer"></span>
-          <span class="dim mono">{{ l.utilization * 100 | number: '1.1-1' }}% · {{ l.parts.length }} szt.</span>
+          <span class="dim mono">{{ l.utilization * 100 | number: '1.1-1' }}% · {{ l.parts.length }} {{ 'szt.' | t }}</span>
         </h3>
         <app-sheet-svg [layout]="l" [parts]="parts()" [highlighted]="store.highlighted()" [showCuts]="showCuts()"
           [showNumbers]="showNumbers()" (hover)="store.highlighted.set($event)" (pick)="store.highlighted.set($event)" />

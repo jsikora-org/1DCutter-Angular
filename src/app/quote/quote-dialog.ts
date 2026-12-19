@@ -12,6 +12,7 @@ import { ProjectStore } from '../core/project.store';
 import { PrintService } from '../shared/print.service';
 import { QuoteLine, QuoteSettings, QuoteSource, autoLines, parseSettings, quoteNumber, totals } from './quote';
 import { QuotePrint, QuoteDocument } from './quote-print';
+import { TPipe, t } from '../core/i18n';
 
 export interface QuoteDialogData {
   projectName: string;
@@ -23,7 +24,7 @@ const LOCAL_COMPANY = 'onedcutter-quote-company';
 
 @Component({
   selector: 'app-quote-dialog',
-  imports: [DecimalPipe, FormsModule, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule],
+  imports: [TPipe, DecimalPipe, FormsModule, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './quote-dialog.html',
   styleUrl: './quote-dialog.scss',
@@ -94,7 +95,7 @@ export class QuoteDialog {
   }
 
   protected addLine(): void {
-    this.lines.update((ls) => [...ls, { name: 'Robocizna', qty: 1, unit: 'h', price: 0 }]);
+    this.lines.update((ls) => [...ls, { name: t('Robocizna'), qty: 1, unit: 'h', price: 0 }]);
   }
 
   protected removeLine(i: number): void {
@@ -105,7 +106,7 @@ export class QuoteDialog {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     if (file.size > 400_000) {
-      this.snack.open('Logo jest za duże (maks. 400 kB).', 'OK', { duration: 4000 });
+      this.snack.open(t('Logo jest za duże (maks. 400 kB).'), t('OK'), { duration: 4000 });
       return;
     }
     const reader = new FileReader();
@@ -129,9 +130,9 @@ export class QuoteDialog {
         localStorage.setItem(LOCAL_SETTINGS, JSON.stringify(settings));
         localStorage.setItem(LOCAL_COMPANY, JSON.stringify({ name: this.companyName, details: this.companyDetails, logo: this.logo() }));
       }
-      this.snack.open('Zapisano jako domyślne.', undefined, { duration: 2500 });
+      this.snack.open(t('Zapisano jako domyślne.'), undefined, { duration: 2500 });
     } catch (e) {
-      this.snack.open(errorMessage(e), 'OK', { duration: 5000 });
+      this.snack.open(t(errorMessage(e)), t('OK'), { duration: 5000 });
     } finally {
       this.pending.set(false);
     }

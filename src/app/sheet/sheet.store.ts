@@ -26,6 +26,7 @@ import {
 } from './models';
 import { SheetApi, normalizeSheetProject, parseResult2D } from './sheet-api';
 import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } from '../shared/calc-history';
+import { t } from '../core/i18n';
 
 const OFFLINE_KEY = 'onedcutter-offline-sheet-project';
 const SAVE_DEBOUNCE_MS = 3000;
@@ -151,7 +152,7 @@ export class SheetStore {
       added = take.length;
       return { ...p, parts: [...base, ...take] };
     });
-    if (added < incoming.length) this.toast(`Bez konta: wczytano ${added} z ${incoming.length} pozycji (limit ${ANON_MAX_PARTS}).`);
+    if (added < incoming.length) this.toast(t('Bez konta: wczytano {0} z {1} pozycji (limit {2}).', added, incoming.length, ANON_MAX_PARTS));
     return added;
   }
 
@@ -310,7 +311,7 @@ export class SheetStore {
 
   async duplicate(): Promise<void> {
     const p = this.project();
-    await this.addProject({ ...p, projectName: `${p.projectName} (kopia)` });
+    await this.addProject({ ...p, projectName: `${p.projectName} ${t('(kopia)')}` });
   }
 
   async fromTemplate(template: SheetProject): Promise<void> {
@@ -413,7 +414,7 @@ export class SheetStore {
   }
 
   private toast(message: string): void {
-    this.snack.open(message, 'OK', { duration: 5000 });
+    this.snack.open(t(message), t('OK'), { duration: 5000 });
   }
 }
 

@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Part } from './models';
+import { TPipe } from '../core/i18n';
 
 type EdgeKey = 'edgeL1' | 'edgeL2' | 'edgeW1' | 'edgeW2';
 
 /** Okleina: miniatura formatki, kliknięcie krawędzi włącza/wyłącza okleinę. L = krawędzie długie (góra/dół). */
 @Component({
   selector: 'app-edge-picker',
-  imports: [MatTooltipModule],
+  imports: [TPipe, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg viewBox="0 0 40 24" class="picker" role="group" aria-label="Okleina krawędzi"
-      matTooltip="Okleina: kliknij krawędź (góra/dół = długie, boki = krótkie)">
+    <svg viewBox="0 0 40 24" class="picker" role="group" [attr.aria-label]="'Okleina krawędzi' | t"
+      [matTooltip]="'Okleina: kliknij krawędź (góra/dół = długie, boki = krótkie)' | t">
       <rect x="6" y="5" width="28" height="14" class="body" />
       @for (e of edges; track e.key) {
         <line [attr.x1]="e.x1" [attr.y1]="e.y1" [attr.x2]="e.x2" [attr.y2]="e.y2" class="edge"

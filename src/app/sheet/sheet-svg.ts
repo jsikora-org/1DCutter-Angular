@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { UNIT_PIPES } from '../core/units';
 import { Part, PlacedPart, SheetLayout, partColor } from './models';
+import { TPipe } from '../core/i18n';
 
 let uid = 0;
 
@@ -17,7 +18,7 @@ interface EdgeLine {
  */
 @Component({
   selector: 'app-sheet-svg',
-  imports: [...UNIT_PIPES],
+  imports: [TPipe, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-svg.html',
   styleUrl: './sheet-svg.scss',

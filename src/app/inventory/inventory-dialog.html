@@ -1,24 +1,24 @@
-<h2 mat-dialog-title>Magazyn resztek {{ kind === '1D' ? '— pręty' : '— płyty' }} <span class="dim count">{{ total() }} szt.</span></h2>
+<h2 mat-dialog-title>{{ 'Magazyn resztek' | t }} {{ kind === '1D' ? ('— pręty' | t) : ('— płyty' | t) }} <span class="dim count">{{ total() }} {{ 'szt.' | t }}</span></h2>
 <mat-dialog-content class="content">
   @if (!store.loggedIn()) {
-    <p class="dim">Magazyn resztek jest dostępny po zalogowaniu.</p>
+    <p class="dim">{{ 'Magazyn resztek jest dostępny po zalogowaniu.' | t }}</p>
   } @else {
     <p class="dim hint">
-      Resztki z magazynu optymalizator zużywa przed nowym materiałem (przełącznik „Najpierw resztki z magazynu”).
-      Po cięciu „Rozlicz” zdejmuje zużyte i dodaje nowe resztki.
+      {{ 'Resztki z magazynu optymalizator zużywa przed nowym materiałem (przełącznik „Najpierw resztki z magazynu”).
+      Po cięciu „Rozlicz” zdejmuje zużyte i dodaje nowe resztki.' | t }}
     </p>
-    <input class="search" placeholder="Szukaj (nazwa, materiał, notatka)…" (input)="filter.set(text($event))" />
+    <input class="search" [placeholder]="'Szukaj (nazwa, materiał, notatka)…' | t" (input)="filter.set(text($event))" />
 
     <div class="table-wrap">
       <table class="tbl">
         <thead>
           <tr>
-            <th>Nazwa</th>
-            <th>{{ kind === '1D' ? 'Długość' : 'Wymiar' }} [{{ units.symbol() }}]</th>
-            @if (kind === '2D') { <th>Gr. / materiał</th> }
-            <th>Szt.</th>
-            <th>Notatka</th>
-            <th>Skąd</th>
+            <th>{{ 'Nazwa' | t }}</th>
+            <th>{{ kind === '1D' ? ('Długość' | t) : ('Wymiar' | t) }} [{{ units.symbol() }}]</th>
+            @if (kind === '2D') { <th>{{ 'Gr. / materiał' | t }}</th> }
+            <th>{{ 'Szt.' | t }}</th>
+            <th>{{ 'Notatka' | t }}</th>
+            <th>{{ 'Skąd' | t }}</th>
             <th></th>
           </tr>
         </thead>
@@ -28,32 +28,32 @@
               <td>{{ o.name || '—' }}</td>
               <td class="mono">{{ o.length | len: 'bare' }}@if (o.width) { × {{ o.width | len: 'bare' }} }</td>
               @if (kind === '2D') { <td>{{ o.thickness ? (o.thickness | len) : '' }} {{ o.material ?? '' }}</td> }
-              <td><input class="cell mono qty" inputmode="numeric" [ocNum]="o.quantity" (ocNumChange)="setQty(o, $event)" aria-label="Ilość" /></td>
-              <td><input class="cell" [value]="o.note ?? ''" (change)="setNote(o, $event)" placeholder="—" aria-label="Notatka" /></td>
+              <td><input class="cell mono qty" inputmode="numeric" [ocNum]="o.quantity" (ocNumChange)="setQty(o, $event)" [attr.aria-label]="'Ilość' | t" /></td>
+              <td><input class="cell" [value]="o.note ?? ''" (change)="setNote(o, $event)" placeholder="—" [attr.aria-label]="'Notatka' | t" /></td>
               <td class="dim small">{{ o.sourceProject ?? '' }} {{ o.created | date: 'dd.MM.yy' }}</td>
-              <td><button mat-icon-button type="button" (click)="remove(o)" aria-label="Usuń"><mat-icon>delete_outline</mat-icon></button></td>
+              <td><button mat-icon-button type="button" (click)="remove(o)" [attr.aria-label]="'Usuń' | t"><mat-icon>delete_outline</mat-icon></button></td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="dim">Magazyn jest pusty.</td></tr>
+            <tr><td colspan="7" class="dim">{{ 'Magazyn jest pusty.' | t }}</td></tr>
           }
         </tbody>
       </table>
     </div>
 
-    <h3>Dodaj ręcznie</h3>
+    <h3>{{ 'Dodaj ręcznie' | t }}</h3>
     <form class="add" (submit)="$event.preventDefault(); add()">
-      <input class="cell" placeholder="Nazwa (opcjonalnie)" [value]="newName" (input)="newName = text($event)" />
-      <input class="cell mono" inputmode="decimal" [placeholder]="'Długość [' + units.symbol() + ']'" [ocNum]="newLength" [ocLength]="true" (ocNumChange)="newLength = $event" />
+      <input class="cell" [placeholder]="'Nazwa (opcjonalnie)' | t" [value]="newName" (input)="newName = text($event)" />
+      <input class="cell mono" inputmode="decimal" [placeholder]="('Długość [' | t) + units.symbol() + ']'" [ocNum]="newLength" [ocLength]="true" (ocNumChange)="newLength = $event" />
       @if (kind === '2D') {
-        <input class="cell mono" inputmode="decimal" [placeholder]="'Szerokość [' + units.symbol() + ']'" [ocNum]="newWidth" [ocLength]="true" (ocNumChange)="newWidth = $event" />
-        <input class="cell mono" inputmode="decimal" placeholder="Grubość" [ocNum]="newThickness" [ocLength]="true" (ocNumChange)="newThickness = $event" />
-        <input class="cell" placeholder="Materiał" [value]="newMaterial" (input)="newMaterial = text($event)" />
+        <input class="cell mono" inputmode="decimal" [placeholder]="('Szerokość [' | t) + units.symbol() + ']'" [ocNum]="newWidth" [ocLength]="true" (ocNumChange)="newWidth = $event" />
+        <input class="cell mono" inputmode="decimal" [placeholder]="'Grubość' | t" [ocNum]="newThickness" [ocLength]="true" (ocNumChange)="newThickness = $event" />
+        <input class="cell" [placeholder]="'Materiał' | t" [value]="newMaterial" (input)="newMaterial = text($event)" />
       }
-      <input class="cell mono" inputmode="numeric" placeholder="Szt." [ocNum]="newQty" (ocNumChange)="newQty = $event" />
-      <button mat-stroked-button type="submit"><mat-icon>add</mat-icon> Dodaj</button>
+      <input class="cell mono" inputmode="numeric" [placeholder]="'Szt.' | t" [ocNum]="newQty" (ocNumChange)="newQty = $event" />
+      <button mat-stroked-button type="submit"><mat-icon>add</mat-icon> {{ 'Dodaj' | t }}</button>
     </form>
   }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Zamknij</button>
+  <button mat-button type="button" mat-dialog-close>{{ 'Zamknij' | t }}</button>
 </mat-dialog-actions>

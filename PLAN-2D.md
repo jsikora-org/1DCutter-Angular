@@ -1,7 +1,7 @@
 # Plan: Cutter 1D + 2D — kolejny etap
 
-> **Status (2026-12-19):** A–F wdrożone, poza: A4 (cięcia pod kątem) i B4-jednostki (mm/cm) — przeniesione do G.
-> DXF i import z woodworks przez API — jak w planie, później.
+> **Status (2026-12-19):** A–F i G wdrożone (z jednostkami mm/cm/m/cale, cięciami pod kątem i wersją EN).
+> Odłożone: DXF dla CNC, import z woodworks przez API, kalkulator materiału i integracje z hurtowniami (H).
 
 Stan wyjściowy: 1D działa (Angular 21 + Spring Boot 3.5, k3s, Postgres). Repo: `1DCutter-Angular` (FE), `1DCutter-Back` (BE).
 Każdy etap kończy się zielonymi testami i deployem na `main`. Etapy A–F to rdzeń (Twoja lista), G–H to ficzery

@@ -14,10 +14,11 @@ import { ProjectStore } from './core/project.store';
 import { ThemeService } from './core/theme.service';
 import { UNITS, UnitService } from './core/units';
 import { Footer } from './footer/footer';
+import { LANG, Lang, TPipe, setLang } from './core/i18n';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, Footer],
+  imports: [TPipe, RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, Footer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -27,6 +28,11 @@ export class App {
   protected readonly theme = inject(ThemeService);
   protected readonly units = inject(UnitService);
   protected readonly unitList = UNITS;
+  protected readonly lang = LANG;
+
+  protected setLang(lang: Lang): void {
+    setLang(lang);
+  }
   private readonly store = inject(ProjectStore);
   private readonly saves = inject(SaveRegistry);
   private readonly dialog = inject(MatDialog);

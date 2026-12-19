@@ -6,33 +6,34 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Api, errorMessage } from '../core/api';
+import { TPipe } from '../core/i18n';
 
 @Component({
   selector: 'app-register-page',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [TPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form class="card panel" (ngSubmit)="submit()">
-      <h1>Załóż konto</h1>
-      <p class="dim">Konto daje do 5 zapisanych projektów, więcej pozycji surowca i odcinków oraz dokładniejszy algorytm.</p>
+      <h1>{{ 'Załóż konto' | t }}</h1>
+      <p class="dim">{{ 'Konto daje do 5 zapisanych projektów, więcej pozycji surowca i odcinków oraz dokładniejszy algorytm.' | t }}</p>
       @if (error()) {
-        <p class="error">{{ error() }}</p>
+        <p class="error">{{ error() | t }}</p>
       }
       <mat-form-field appearance="outline">
-        <mat-label>Nazwa użytkownika</mat-label>
+        <mat-label>{{ 'Nazwa użytkownika' | t }}</mat-label>
         <input matInput name="username" [(ngModel)]="username" autocomplete="username" required minlength="3" />
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>E-mail</mat-label>
+        <mat-label>{{ 'E-mail' | t }}</mat-label>
         <input matInput type="email" name="email" [(ngModel)]="email" autocomplete="email" required />
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>Hasło (min. 6 znaków)</mat-label>
+        <mat-label>{{ 'Hasło (min. 6 znaków)' | t }}</mat-label>
         <input matInput type="password" name="password" [(ngModel)]="password" autocomplete="new-password" required minlength="6" />
       </mat-form-field>
       <div class="actions">
-        <button mat-flat-button type="submit" [disabled]="pending() || !username || !email || !password">Załóż konto</button>
-        <span class="dim">Masz już konto? <a routerLink="/login">Zaloguj się</a></span>
+        <button mat-flat-button type="submit" [disabled]="pending() || !username || !email || !password">{{ 'Załóż konto' | t }}</button>
+        <span class="dim">{{ 'Masz już konto?' | t }} <a routerLink="/login">{{ 'Zaloguj się' | t }}</a></span>
       </div>
     </form>
   `,

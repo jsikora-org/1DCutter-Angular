@@ -4,87 +4,87 @@
 @if (!r || !t) {
   <div class="empty dim">
     <mat-icon>straighten</mat-icon>
-    <p>Wpisz surowiec i odcinki, potem kliknij <b>Oblicz</b>.</p>
+    <p>{{ 'Wpisz surowiec i odcinki, potem kliknij' | t }} <b>{{ 'Oblicz' | t }}</b>.</p>
   </div>
 } @else {
   <div class="method dim">
-    <span>Metoda: <b>{{ algorithmLabel() }}</b></span>
-    <span>· {{ patterns() }} {{ patterns() === 1 ? 'rozkrój' : 'różnych rozkrojów' }}</span>
+    <span>{{ 'Metoda:' | t }} <b>{{ algorithmLabel() | t }}</b></span>
+    <span>· {{ patterns() }} {{ patterns() === 1 ? ('rozkrój' | t) : ('różnych rozkrojów' | t) }}</span>
     @if (r.provenOptimal) {
-      <span class="badge badge--ok" matTooltip="Wynik równa się dolnej granicy z relaksacji LP — lepszego rozwiązania nie ma.">
-        <mat-icon>verified</mat-icon> Optimum potwierdzone
+      <span class="badge badge--ok" [matTooltip]="'Wynik równa się dolnej granicy z relaksacji LP — lepszego rozwiązania nie ma.' | t">
+        <mat-icon>verified</mat-icon> {{ 'Optimum potwierdzone' | t }}
       </span>
     } @else if (gapPercent() !== null) {
-      <span matTooltip="Odległość od dolnej granicy z relaksacji LP. Faktyczne optimum leży gdzieś pomiędzy.">
-        · do dolnej granicy: <b class="mono">{{ gapPercent() | number: '1.1-1' }}%</b>
+      <span [matTooltip]="'Odległość od dolnej granicy z relaksacji LP. Faktyczne optimum leży gdzieś pomiędzy.' | t">
+        {{ '· do dolnej granicy:' | t }} <b class="mono">{{ gapPercent() | number: '1.1-1' }}%</b>
       </span>
     }
     <span class="spacer"></span>
-    <button mat-stroked-button type="button" (click)="openDetails()"><mat-icon>list_alt</mat-icon> Szczegóły i lista cięć</button>
+    <button mat-stroked-button type="button" (click)="openDetails()"><mat-icon>list_alt</mat-icon> {{ 'Szczegóły i lista cięć' | t }}</button>
   </div>
 
   <!-- KAFELKI -->
   <div class="stats">
     <div class="stat">
-      <span class="stat__label">Surowiec</span>
-      <span class="stat__value mono">{{ barCount() }} szt.</span>
-      <span class="stat__sub dim mono">{{ t.material | len }} łącznie</span>
+      <span class="stat__label">{{ 'Surowiec' | t }}</span>
+      <span class="stat__value mono">{{ barCount() }} {{ 'szt.' | t }}</span>
+      <span class="stat__sub dim mono">{{ t.material | len }} {{ 'łącznie' | t }}</span>
     </div>
     <div class="stat">
-      <span class="stat__label">Wykorzystanie</span>
+      <span class="stat__label">{{ 'Wykorzystanie' | t }}</span>
       <span class="stat__value mono">{{ r.resultUsedProcent | number: '1.1-1' }}%</span>
-      <span class="stat__sub dim mono">{{ t.net | len }} w odcinkach</span>
+      <span class="stat__sub dim mono">{{ t.net | len }} {{ 'w odcinkach' | t }}</span>
     </div>
     <div class="stat">
-      <span class="stat__label">Resztki</span>
+      <span class="stat__label">{{ 'Resztki' | t }}</span>
       <span class="stat__value mono">{{ t.offcuts | len }}</span>
-      <span class="stat__sub dim mono">{{ (t.offcuts / t.material) * 100 | number: '1.1-1' }}% materiału</span>
+      <span class="stat__sub dim mono">{{ (t.offcuts / t.material) * 100 | number: '1.1-1' }}{{ '% materiału' | t }}</span>
     </div>
     @if (minOffcut() > 0) {
       <div class="stat">
-        <span class="stat__label">Do wykorzystania</span>
-        <span class="stat__value mono">{{ t.usableCount }} szt.</span>
+        <span class="stat__label">{{ 'Do wykorzystania' | t }}</span>
+        <span class="stat__value mono">{{ t.usableCount }} {{ 'szt.' | t }}</span>
         <span class="stat__sub dim mono">{{ t.usableOffcuts | len }} (≥ {{ minOffcut() | len }})</span>
       </div>
     }
     @if (t.kerfLoss > 0) {
       <div class="stat">
-        <span class="stat__label">Na rzazie</span>
+        <span class="stat__label">{{ 'Na rzazie' | t }}</span>
         <span class="stat__value mono">{{ t.kerfLoss | len }}</span>
-        <span class="stat__sub dim mono">{{ (t.kerfLoss / t.material) * 100 | number: '1.1-1' }}% materiału</span>
+        <span class="stat__sub dim mono">{{ (t.kerfLoss / t.material) * 100 | number: '1.1-1' }}{{ '% materiału' | t }}</span>
       </div>
     }
     <div class="stat">
-      <span class="stat__label">Cięcia</span>
+      <span class="stat__label">{{ 'Cięcia' | t }}</span>
       <span class="stat__value mono">{{ r.resultCutCount | number }}</span>
-      <span class="stat__sub dim">{{ t.pieces }} odcinków, {{ patterns() }} {{ patterns() === 1 ? 'wzór' : 'wzorów' }}</span>
+      <span class="stat__sub dim">{{ t.pieces }} {{ 'odcinków,' | t }} {{ patterns() }} {{ patterns() === 1 ? ('wzór' | t) : ('wzorów' | t) }}</span>
     </div>
     @if (options().optionPrice) {
       <div class="stat">
-        <span class="stat__label">Koszt surowca</span>
+        <span class="stat__label">{{ 'Koszt surowca' | t }}</span>
         <span class="stat__value mono">{{ r.resultCostOveral | number: '1.2-2' }} {{ currency() }}</span>
-        <span class="stat__sub dim mono">{{ r.resultCostOveral / (t.net || 1) | number: '1.4-4' }} / jedn. odcinka</span>
+        <span class="stat__sub dim mono">{{ r.resultCostOveral / (t.net || 1) | number: '1.4-4' }} {{ '/ jedn. odcinka' | t }}</span>
       </div>
     }
   </div>
 
-  <div class="usage" [matTooltip]="'Odcinki ' + (t.net / t.material * 100 | number: '1.1-1') + '%, rzaz ' + (t.kerfLoss / t.material * 100 | number: '1.1-1') + '%, resztki ' + (t.offcuts / t.material * 100 | number: '1.1-1') + '%'">
+  <div class="usage" [matTooltip]="('Odcinki ' | t) + (t.net / t.material * 100 | number: '1.1-1') + ('%, rzaz ' | t) + (t.kerfLoss / t.material * 100 | number: '1.1-1') + ('%, resztki ' | t) + (t.offcuts / t.material * 100 | number: '1.1-1') + '%'">
     <div class="usage__used" [style.width.%]="(t.net / t.material) * 100"></div>
     <div class="usage__kerf" [style.width.%]="(t.kerfLoss / t.material) * 100"></div>
     <div class="usage__waste" [style.width.%]="(t.offcuts / t.material) * 100"></div>
   </div>
   <div class="legend dim">
-    <span><i class="dot dot--used"></i> odcinki</span>
-    @if (t.kerfLoss > 0) { <span><i class="dot dot--kerf"></i> rzaz</span> }
-    <span><i class="dot dot--waste"></i> resztki</span>
+    <span><i class="dot dot--used"></i> {{ 'odcinki' | t }}</span>
+    @if (t.kerfLoss > 0) { <span><i class="dot dot--kerf"></i> {{ 'rzaz' | t }}</span> }
+    <span><i class="dot dot--waste"></i> {{ 'resztki' | t }}</span>
   </div>
 
   @if (remainingCount() > 0) {
     <div class="alert alert--warn">
       <mat-icon>warning</mat-icon>
       <div>
-        <b>Nie wszystko się zmieściło</b> — brakuje surowca na {{ remainingCount() }}
-        {{ remainingCount() === 1 ? 'odcinek' : 'odcinków' }}:
+        <b>{{ 'Nie wszystko się zmieściło' | t }}</b> {{ '— brakuje surowca na' | t }} {{ remainingCount() }}
+        {{ remainingCount() === 1 ? 'odcinek' : ('odcinków' | t) }}:
         <span class="chips">
           @for (g of remaining(); track $index) {
             <span class="chip mono">{{ pieceLabel(g.pieces) }}@if (g.count > 1) { × {{ g.count }}}</span>
@@ -93,11 +93,11 @@
       </div>
     </div>
   } @else {
-    <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> Wszystkie odcinki zmieściły się na surowcu.</div>
+    <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> {{ 'Wszystkie odcinki zmieściły się na surowcu.' | t }}</div>
   }
 
   <!-- WIZUALIZACJA -->
-  <h3 class="sub">Rozkrój {{ grouped() ? '(zgrupowane identyczne pręty)' : '' }}</h3>
+  <h3 class="sub">{{ 'Rozkrój' | t }} {{ grouped() ? ('(zgrupowane identyczne pręty)' | t) : '' }}</h3>
   <div class="bars">
     @for (bar of bars(); track $index) {
       <div class="bar-row">
@@ -114,7 +114,7 @@
           }
           @if (bar.freeSpaceOnStock > 0) {
             <div class="bar__waste" [class.bar__waste--usable]="isUsable(bar)" [style.width.%]="wastePercent(bar)"
-              [matTooltip]="'Resztka: ' + (bar.freeSpaceOnStock | len) + (isUsable(bar) ? ' — do wykorzystania' : '')">
+              [matTooltip]="('Resztka: ' | t) + (bar.freeSpaceOnStock | len) + (isUsable(bar) ? (' — do wykorzystania' | t) : '')">
               <span>{{ bar.freeSpaceOnStock | len: 'bare' }}</span>
             </div>
           }

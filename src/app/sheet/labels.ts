@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { UnitService } from '../core/units';
 import qrcode from 'qrcode-generator';
 import { Part, Result2D, SheetProject, partColor } from './models';
+import { t } from '../core/i18n';
 
 interface Label {
   no: string;
@@ -69,7 +70,7 @@ export class SheetLabels {
       for (let k = 0; k < layout.count; k++, sheetNo++) {
         for (const p of layout.parts) {
           const src = parts[p.partIndex];
-          const name = p.name || `Formatka ${p.partIndex + 1}`;
+          const name = p.name || t('Formatka {0}', p.partIndex + 1);
           const len = Math.max(p.length, p.width);
           const wid = Math.min(p.length, p.width);
           const code = `${this.project().projectName} | ${p.partIndex + 1} ${name} | ${src?.length ?? len}x${src?.width ?? wid} | P${sheetNo}`;
@@ -78,7 +79,7 @@ export class SheetLabels {
             name,
             dims: `${this.units.format(src?.length ?? len, true)} × ${this.units.format(src?.width ?? wid)}`,
             edges: src ?? { edgeL1: false, edgeL2: false, edgeW1: false, edgeW2: false },
-            sheet: `płyta ${sheetNo}`,
+            sheet: t('płyta {0}', sheetNo),
             material: [src?.material, src?.thickness ? this.units.format(src.thickness) : null].filter(Boolean).join(' '),
             color: partColor(p.partIndex),
             qr: qrDataUrl(code),

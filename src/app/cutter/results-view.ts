@@ -9,10 +9,11 @@ import { expandBars, groupRemaining, remainingPieceCount } from '../core/results
 import { UNIT_PIPES, UnitService } from '../core/units';
 import { OneDDetailsData, OneDDetailsDialog } from './details';
 import { anglesFor, times, totals } from './summary';
+import { TPipe } from '../core/i18n';
 
 @Component({
   selector: 'app-results-view',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatTooltipModule, ...UNIT_PIPES],
+  imports: [TPipe, DecimalPipe, MatButtonModule, MatIconModule, MatTooltipModule, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './results-view.html',
   styleUrl: './results-view.scss',

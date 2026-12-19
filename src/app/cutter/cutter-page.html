@@ -16,37 +16,37 @@
     <!-- SUROWIEC -->
     <section class="panel">
       <h2 class="panel__title">
-        <mat-icon>inventory_2</mat-icon> Surowiec
+        <mat-icon>inventory_2</mat-icon> {{ 'Surowiec' | t }}
         <span class="spacer"></span>
         @if (store.loggedIn()) {
-          <button mat-button type="button" class="small" (click)="openInventory()" matTooltip="Magazyn resztek">
-            <mat-icon>warehouse</mat-icon> Magazyn ({{ inventoryCount() }})
+          <button mat-button type="button" class="small" (click)="openInventory()" [matTooltip]="'Magazyn resztek' | t">
+            <mat-icon>warehouse</mat-icon> {{ 'Magazyn (' | t }}{{ inventoryCount() }})
           </button>
         }
         <button mat-icon-button type="button" (click)="store.addStock()" [disabled]="!store.canAddStock()"
-          [matTooltip]="store.canAddStock() ? 'Dodaj surowiec' : 'Bez konta: maks. ' + anonMaxStock + ' rodzaj surowca'">
+          [matTooltip]="store.canAddStock() ? ('Dodaj surowiec' | t) : ('Bez konta: maks. ' | t) + anonMaxStock + (' rodzaj surowca' | t)">
           <mat-icon>add</mat-icon>
         </button>
       </h2>
 
       <div class="rows">
         <div class="row row--head dim" [class.row--price]="p.cutOptions.optionPrice">
-          <span>Długość [{{ units.symbol() }}]</span><span>Ilość</span>
-          @if (p.cutOptions.optionPrice) { <span>Cena / szt.</span> }
+          <span>{{ 'Długość [' | t }}{{ units.symbol() }}]</span><span>{{ 'Ilość' | t }}</span>
+          @if (p.cutOptions.optionPrice) { <span>{{ 'Cena / szt.' | t }}</span> }
           <span></span>
         </div>
         @for (s of p.stockList; track $index; let i = $index) {
           <div class="row" [class.row--price]="p.cutOptions.optionPrice" [attr.data-row]="i"
             (keydown.enter)="enter($event, i, p.stockList.length, 'stock')">
-            <input class="cell mono" inputmode="decimal" aria-label="Długość surowca"
+            <input class="cell mono" inputmode="decimal" [attr.aria-label]="'Długość surowca' | t"
               [ocNum]="s.stockLength" [ocLength]="true" (ocNumChange)="store.updateStock(i, { stockLength: $event })" />
-            <input class="cell mono" inputmode="numeric" aria-label="Ilość surowca"
+            <input class="cell mono" inputmode="numeric" [attr.aria-label]="'Ilość surowca' | t"
               [ocNum]="s.stockPcs" (ocNumChange)="store.updateStock(i, { stockPcs: $event })" />
             @if (p.cutOptions.optionPrice) {
-              <input class="cell mono" inputmode="decimal" aria-label="Cena za sztukę"
+              <input class="cell mono" inputmode="decimal" [attr.aria-label]="'Cena za sztukę' | t"
                 [ocNum]="s.stockPrice" (ocNumChange)="store.updateStock(i, { stockPrice: $event })" />
             }
-            <button mat-icon-button type="button" (click)="store.removeStock(i)" aria-label="Usuń surowiec"
+            <button mat-icon-button type="button" (click)="store.removeStock(i)" [attr.aria-label]="'Usuń surowiec' | t"
               [disabled]="p.stockList.length === 1">
               <mat-icon>delete_outline</mat-icon>
             </button>
@@ -58,42 +58,42 @@
     <!-- ODCINKI -->
     @if (store.loggedIn() && inventoryCount() > 0) {
       <mat-slide-toggle class="inv-toggle no-print" [checked]="inventory.use['1D']()" (change)="inventory.setUse('1D', $event.checked)">
-        Najpierw resztki z magazynu ({{ inventoryCount() }} szt.)
+        {{ 'Najpierw resztki z magazynu (' | t }}{{ inventoryCount() }} {{ 'szt.)' | t }}
       </mat-slide-toggle>
     }
 
     <section class="panel">
       <h2 class="panel__title">
-        <mat-icon>content_cut</mat-icon> Odcinki do cięcia
+        <mat-icon>content_cut</mat-icon> {{ 'Odcinki do cięcia' | t }}
         <span class="spacer"></span>
-        <button mat-button type="button" class="small" (click)="anglesOn.set(!anglesOn())" matTooltip="Cięcia pod kątem (np. 45° na ramy)">
-          <mat-icon>{{ showAngles() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Kąty
+        <button mat-button type="button" class="small" (click)="anglesOn.set(!anglesOn())" [matTooltip]="'Cięcia pod kątem (np. 45° na ramy)' | t">
+          <mat-icon>{{ showAngles() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> {{ 'Kąty' | t }}
         </button>
         <button mat-icon-button type="button" (click)="store.addCut()" [disabled]="!store.canAddCut()"
-          [matTooltip]="store.canAddCut() ? 'Dodaj odcinek' : 'Bez konta: maks. ' + anonMaxCuts + ' pozycje'">
+          [matTooltip]="store.canAddCut() ? ('Dodaj odcinek' | t) : ('Bez konta: maks. ' | t) + anonMaxCuts + (' pozycje' | t)">
           <mat-icon>add</mat-icon>
         </button>
       </h2>
 
       <div class="rows" (paste)="onPaste($event)">
         <div class="row row--head dim" [class.row--angles]="showAngles()">
-          <span>Długość [{{ units.symbol() }}]</span><span>Ilość</span>
-          @if (showAngles()) { <span matTooltip="Kąt cięcia lewego końca [°]">∠ L</span><span matTooltip="Kąt cięcia prawego końca [°]">∠ P</span> }
+          <span>{{ 'Długość [' | t }}{{ units.symbol() }}]</span><span>{{ 'Ilość' | t }}</span>
+          @if (showAngles()) { <span [matTooltip]="'Kąt cięcia lewego końca [°]' | t">{{ '∠ L' | t }}</span><span [matTooltip]="'Kąt cięcia prawego końca [°]' | t">{{ '∠ P' | t }}</span> }
           <span></span>
         </div>
         @for (c of p.cutList; track $index; let i = $index) {
           <div class="row" [class.row--angles]="showAngles()" [attr.data-row]="i" (keydown.enter)="enter($event, i, p.cutList.length, 'cut')">
-            <input class="cell mono" inputmode="decimal" aria-label="Długość odcinka"
+            <input class="cell mono" inputmode="decimal" [attr.aria-label]="'Długość odcinka' | t"
               [ocNum]="c.cutLength" [ocLength]="true" (ocNumChange)="store.updateCut(i, { cutLength: $event })" />
-            <input class="cell mono" inputmode="numeric" aria-label="Ilość odcinków"
+            <input class="cell mono" inputmode="numeric" [attr.aria-label]="'Ilość odcinków' | t"
               [ocNum]="c.cutPcs" (ocNumChange)="store.updateCut(i, { cutPcs: $event })" />
             @if (showAngles()) {
-              <input class="cell mono" inputmode="decimal" aria-label="Kąt lewego końca" placeholder="0"
+              <input class="cell mono" inputmode="decimal" [attr.aria-label]="'Kąt lewego końca' | t" placeholder="0"
                 [ocNum]="c.angleLeft ?? null" (ocNumChange)="store.updateCut(i, { angleLeft: clampAngle($event) })" />
-              <input class="cell mono" inputmode="decimal" aria-label="Kąt prawego końca" placeholder="0"
+              <input class="cell mono" inputmode="decimal" [attr.aria-label]="'Kąt prawego końca' | t" placeholder="0"
                 [ocNum]="c.angleRight ?? null" (ocNumChange)="store.updateCut(i, { angleRight: clampAngle($event) })" />
             }
-            <button mat-icon-button type="button" (click)="store.removeCut(i)" aria-label="Usuń odcinek"
+            <button mat-icon-button type="button" (click)="store.removeCut(i)" [attr.aria-label]="'Usuń odcinek' | t"
               [disabled]="p.cutList.length === 1">
               <mat-icon>delete_outline</mat-icon>
             </button>
@@ -104,37 +104,37 @@
 
     <!-- USTAWIENIA -->
     <section class="panel options">
-      <h2 class="panel__title"><mat-icon>tune</mat-icon> Ustawienia</h2>
+      <h2 class="panel__title"><mat-icon>tune</mat-icon> {{ 'Ustawienia' | t }}</h2>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Szerokość rzazu (piły) [{{ units.symbol() }}]</mat-label>
+        <mat-label>{{ 'Szerokość rzazu (piły) [' | t }}{{ units.symbol() }}]</mat-label>
         <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionSzrank" [ocLength]="true" (ocNumChange)="store.updateOptions({ optionSzrank: $event })" />
       </mat-form-field>
 
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Minimalna użyteczna resztka [{{ units.symbol() }}]</mat-label>
+        <mat-label>{{ 'Minimalna użyteczna resztka [' | t }}{{ units.symbol() }}]</mat-label>
         <input matInput inputmode="decimal" [ocNum]="p.cutOptions.optionMinOffcut" [ocLength]="true" (ocNumChange)="store.updateOptions({ optionMinOffcut: $event ?? 0 })" />
-        <mat-hint>Krótsze resztki to odpad, dłuższe — do wykorzystania (0 = bez podziału)</mat-hint>
+        <mat-hint>{{ 'Krótsze resztki to odpad, dłuższe — do wykorzystania (0 = bez podziału)' | t }}</mat-hint>
       </mat-form-field>
 
       <mat-slide-toggle [checked]="p.cutOptions.optionStackResult"
-        (change)="store.updateOptions({ optionStackResult: $event.checked })">Grupuj identyczne pręty</mat-slide-toggle>
+        (change)="store.updateOptions({ optionStackResult: $event.checked })">{{ 'Grupuj identyczne pręty' | t }}</mat-slide-toggle>
 
       <mat-slide-toggle [checked]="p.cutOptions.optionPrice"
-        (change)="store.updateOptions({ optionPrice: $event.checked })">Licz koszty</mat-slide-toggle>
+        (change)="store.updateOptions({ optionPrice: $event.checked })">{{ 'Licz koszty' | t }}</mat-slide-toggle>
 
-      <div class="algos" role="radiogroup" aria-label="Metoda rozkroju">
-        <span class="dim algos__title">Metoda rozkroju</span>
+      <div class="algos" role="radiogroup" [attr.aria-label]="'Metoda rozkroju' | t">
+        <span class="dim algos__title">{{ 'Metoda rozkroju' | t }}</span>
         @for (a of algorithms; track a.id) {
           @if (!a.hidden || p.cutOptions.algorithm === a.id) {
           @let locked = a.loggedOnly && !store.loggedIn();
           <label class="algo" [class.algo--active]="effectiveAlgorithm() === a.id" [class.algo--locked]="locked"
-            [matTooltip]="locked ? 'Dostępne po zalogowaniu' : ''">
+            [matTooltip]="locked ? ('Dostępne po zalogowaniu' | t) : ''">
             <input type="radio" name="algorithm" [value]="a.id" [checked]="effectiveAlgorithm() === a.id"
               [disabled]="locked" (change)="store.updateOptions({ algorithm: a.id })" />
             <span class="algo__text">
-              <span class="algo__name">{{ a.label }} @if (locked) { <mat-icon class="algo__lock">lock</mat-icon> }</span>
-              <span class="algo__desc dim">{{ a.description }}</span>
+              <span class="algo__name">{{ a.label | t }} @if (locked) { <mat-icon class="algo__lock">lock</mat-icon> }</span>
+              <span class="algo__desc dim">{{ a.description | t }}</span>
             </span>
           </label>
           }
@@ -143,7 +143,7 @@
 
       @if (store.loggedIn() && p.cutOptions.algorithm === 'MIN_PATTERNS') {
         <div class="slider">
-          <span class="dim">Dopuszczalny dodatkowy materiał względem minimum: <b class="mono">{{ p.cutOptions.optionWasteTolerance }}%</b></span>
+          <span class="dim">{{ 'Dopuszczalny dodatkowy materiał względem minimum:' | t }} <b class="mono">{{ p.cutOptions.optionWasteTolerance }}%</b></span>
           <mat-slider min="0" max="20" step="1" discrete>
             <input matSliderThumb [value]="p.cutOptions.optionWasteTolerance"
               (valueChange)="store.updateOptions({ optionWasteTolerance: $event })" />
@@ -153,7 +153,7 @@
 
       @if (store.loggedIn() && p.cutOptions.algorithm === 'LEGACY') {
         <div class="slider">
-          <span class="dim">Iteracje: <b class="mono">{{ p.cutOptions.optionIterations }}</b></span>
+          <span class="dim">{{ 'Iteracje:' | t }} <b class="mono">{{ p.cutOptions.optionIterations }}</b></span>
           <mat-slider min="200" max="10000" step="200" discrete>
             <input matSliderThumb [value]="p.cutOptions.optionIterations"
               (valueChange)="store.updateOptions({ optionIterations: $event })" />
@@ -165,25 +165,25 @@
 
   <section class="panel results-panel">
     <h2 class="panel__title">
-      <mat-icon>bar_chart</mat-icon> Wyniki
+      <mat-icon>bar_chart</mat-icon> {{ 'Wyniki' | t }}
       <span class="spacer"></span>
       @if (store.results()) {
-        <a mat-button routerLink="warsztat" matTooltip="Lista cięć na tablet przy pile, z odhaczaniem">
-          <mat-icon>handyman</mat-icon> Warsztat
+        <a mat-button routerLink="warsztat" [matTooltip]="'Lista cięć na tablet przy pile, z odhaczaniem' | t">
+          <mat-icon>handyman</mat-icon> {{ 'Warsztat' | t }}
         </a>
       }
       @if (store.results()) {
-        <button mat-button type="button" (click)="openQuote()" matTooltip="Wycena dla klienta (PDF)">
-          <mat-icon>request_quote</mat-icon> Wycena
+        <button mat-button type="button" (click)="openQuote()" [matTooltip]="'Wycena dla klienta (PDF)' | t">
+          <mat-icon>request_quote</mat-icon> {{ 'Wycena' | t }}
         </button>
       }
       @if (canSettle()) {
-        <button mat-button type="button" (click)="settle()" matTooltip="Zdejmij zużyte resztki i dodaj nowe do magazynu">
-          <mat-icon>inventory</mat-icon> Rozlicz z magazynem
+        <button mat-button type="button" (click)="settle()" [matTooltip]="'Zdejmij zużyte resztki i dodaj nowe do magazynu' | t">
+          <mat-icon>inventory</mat-icon> {{ 'Rozlicz z magazynem' | t }}
         </button>
       }
       <button mat-button type="button" (click)="openHistory()" [disabled]="store.history().length === 0">
-        <mat-icon>history</mat-icon> Historia i porównanie ({{ store.history().length }})
+        <mat-icon>history</mat-icon> {{ 'Historia i porównanie (' | t }}{{ store.history().length }})
       </button>
     </h2>
     @if (store.calculating()) {

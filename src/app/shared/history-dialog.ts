@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HistoryEntry, Metrics, bestIndex } from './calc-history';
+import { TPipe } from '../core/i18n';
 
 export interface MetricDef {
   key: keyof Metrics;
@@ -26,7 +27,7 @@ export interface HistoryDialogData {
 /** Historia obliczeń: lista, przywracanie i porównanie do 3 wariantów obok siebie. */
 @Component({
   selector: 'app-history-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule],
+  imports: [TPipe, DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-dialog.html',
   styleUrl: './history-dialog.scss',

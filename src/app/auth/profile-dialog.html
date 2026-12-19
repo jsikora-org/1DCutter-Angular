@@ -1,84 +1,84 @@
-<h2 mat-dialog-title>Mój profil <span class="dim user">{{ username }}</span></h2>
+<h2 mat-dialog-title>{{ 'Mój profil' | t }} <span class="dim user">{{ username }}</span></h2>
 <mat-dialog-content class="content">
   @if (message(); as m) {
-    <p class="msg" [class.msg--ok]="m.ok" [class.msg--err]="!m.ok" role="status">{{ m.text }}</p>
+    <p class="msg" [class.msg--ok]="m.ok" [class.msg--err]="!m.ok" role="status">{{ m.text | t }}</p>
   }
 
   <mat-tab-group animationDuration="0ms" (selectedTabChange)="message.set(null)">
-    <mat-tab label="Dane">
+    <mat-tab [label]="'Dane' | t">
       <form class="form" (ngSubmit)="saveProfile()">
         @if (missingEmail) {
-          <p class="notice"><mat-icon>mail</mat-icon> Uzupełnij adres e-mail — przyda się do odzyskania konta.</p>
+          <p class="notice"><mat-icon>mail</mat-icon> {{ 'Uzupełnij adres e-mail — przyda się do odzyskania konta.' | t }}</p>
         }
         <mat-form-field appearance="outline">
-          <mat-label>E-mail</mat-label>
+          <mat-label>{{ 'E-mail' | t }}</mat-label>
           <input matInput type="email" name="email" [(ngModel)]="email" autocomplete="email" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Telefon</mat-label>
+          <mat-label>{{ 'Telefon' | t }}</mat-label>
           <input matInput name="phone" [(ngModel)]="phone" autocomplete="tel" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Strona www</mat-label>
+          <mat-label>{{ 'Strona www' | t }}</mat-label>
           <input matInput name="website" [(ngModel)]="website" autocomplete="url" />
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="pending()">Zapisz dane</button>
+        <button mat-flat-button type="submit" [disabled]="pending()">{{ 'Zapisz dane' | t }}</button>
       </form>
     </mat-tab>
 
-    <mat-tab label="Ustawienia">
+    <mat-tab [label]="'Ustawienia' | t">
       <form class="form" (ngSubmit)="saveDefaults()">
-        <p class="dim">Wartości domyślne dla nowych projektów i szablonów.</p>
+        <p class="dim">{{ 'Wartości domyślne dla nowych projektów i szablonów.' | t }}</p>
         <mat-form-field appearance="outline">
-          <mat-label>Rzaz piły [mm]</mat-label>
+          <mat-label>{{ 'Rzaz piły [mm]' | t }}</mat-label>
           <input matInput type="number" min="0" max="50" step="0.1" name="kerf" [(ngModel)]="defaultKerf" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Obrzeże płyty 2D [mm]</mat-label>
+          <mat-label>{{ 'Obrzeże płyty 2D [mm]' | t }}</mat-label>
           <input matInput type="number" min="0" max="100" step="1" name="trim" [(ngModel)]="defaultTrim" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Waluta</mat-label>
+          <mat-label>{{ 'Waluta' | t }}</mat-label>
           <input matInput name="currency" [(ngModel)]="currency" maxlength="8" />
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="pending()">Zapisz ustawienia</button>
+        <button mat-flat-button type="submit" [disabled]="pending()">{{ 'Zapisz ustawienia' | t }}</button>
       </form>
     </mat-tab>
 
-    <mat-tab label="Hasło">
+    <mat-tab [label]="'Hasło' | t">
       <form class="form" (ngSubmit)="changePassword()">
         <input type="text" name="username" [value]="username" autocomplete="username" hidden />
         <mat-form-field appearance="outline">
-          <mat-label>Obecne hasło</mat-label>
+          <mat-label>{{ 'Obecne hasło' | t }}</mat-label>
           <input matInput type="password" name="current" [(ngModel)]="currentPassword" autocomplete="current-password" required />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Nowe hasło (min. 6 znaków)</mat-label>
+          <mat-label>{{ 'Nowe hasło (min. 6 znaków)' | t }}</mat-label>
           <input matInput type="password" name="new" [(ngModel)]="newPassword" autocomplete="new-password" required minlength="6" />
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Powtórz nowe hasło</mat-label>
+          <mat-label>{{ 'Powtórz nowe hasło' | t }}</mat-label>
           <input matInput type="password" name="repeat" [(ngModel)]="repeatPassword" autocomplete="new-password" required />
         </mat-form-field>
-        <button mat-flat-button type="submit" [disabled]="pending() || !currentPassword || newPassword.length < 6">Zmień hasło</button>
+        <button mat-flat-button type="submit" [disabled]="pending() || !currentPassword || newPassword.length < 6">{{ 'Zmień hasło' | t }}</button>
       </form>
     </mat-tab>
 
-    <mat-tab label="Konto">
+    <mat-tab [label]="'Konto' | t">
       <form class="form" (ngSubmit)="deleteAccount()">
-        <p class="dim">Usunięcie konta kasuje wszystkie projekty 1D i 2D. Tej operacji nie da się cofnąć.</p>
+        <p class="dim">{{ 'Usunięcie konta kasuje wszystkie projekty 1D i 2D. Tej operacji nie da się cofnąć.' | t }}</p>
         <input type="text" name="username" [value]="username" autocomplete="username" hidden />
         <mat-form-field appearance="outline">
-          <mat-label>Hasło (potwierdzenie)</mat-label>
+          <mat-label>{{ 'Hasło (potwierdzenie)' | t }}</mat-label>
           <input matInput type="password" name="deletePassword" [(ngModel)]="deletePassword" autocomplete="current-password" />
         </mat-form-field>
         <button mat-stroked-button type="submit" class="danger" [disabled]="pending() || !deletePassword">
-          <mat-icon>delete_forever</mat-icon> Usuń konto
+          <mat-icon>delete_forever</mat-icon> {{ 'Usuń konto' | t }}
         </button>
       </form>
     </mat-tab>
   </mat-tab-group>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Zamknij</button>
+  <button mat-button type="button" mat-dialog-close>{{ 'Zamknij' | t }}</button>
 </mat-dialog-actions>

@@ -28,10 +28,11 @@ import { ImportDialog, ImportDialogData, ImportDialogResult } from '../shared/im
 import { enterToNextRow, tabularPaste } from '../shared/quick-entry';
 import { BAR_TEMPLATES } from '../shared/templates';
 import { ResultsView } from './results-view';
+import { TPipe, t } from '../core/i18n';
 
 @Component({
   selector: 'app-cutter-page',
-  imports: [
+  imports: [TPipe, 
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -84,7 +85,7 @@ export class CutterPage {
   });
 
   protected openProjects(): void {
-    const data: ProjectsDialogData<Project> = { title: 'Projekty 1D', max: MAX_PROJECTS, host: this.store, templates: BAR_TEMPLATES };
+    const data: ProjectsDialogData<Project> = { title: t('Projekty 1D'), max: MAX_PROJECTS, host: this.store, templates: BAR_TEMPLATES };
     this.dialog.open(ProjectsDialog<Project>, { width: '680px', maxWidth: '95vw', autoFocus: false, data });
   }
 
@@ -118,7 +119,7 @@ export class CutterPage {
         mode: '1D',
         material: stockRows(r, p)
           .filter((s) => s.used > 0)
-          .map((s) => ({ name: `Pręt ${this.units.format(s.length)}`, qty: s.used, unit: 'szt.', price: s.price ?? 0 })),
+          .map((s) => ({ name: t('Pręt {0}', this.units.format(s.length)), qty: s.used, unit: t('szt.'), price: s.price ?? 0 })),
         edgeMeters: 0,
         cutMeters: 0,
         cuts: r.resultCutCount,
@@ -139,7 +140,7 @@ export class CutterPage {
 
   protected openHistory(): void {
     const data: HistoryDialogData = {
-      title: 'Historia obliczeń 1D',
+      title: t('Historia obliczeń 1D'),
       entries: this.store.history,
       metrics: metricDefs('1D', this.units, this.store.currency),
       restore: (id) => this.store.restoreHistory(id),
@@ -153,7 +154,7 @@ export class CutterPage {
   }
 
   protected openImport(text?: string): void {
-    const data: ImportDialogData = { title: 'Import odcinków', fields: FIELDS_1D, text };
+    const data: ImportDialogData = { title: t('Import odcinków'), fields: FIELDS_1D, text };
     this.dialog
       .open<ImportDialog, ImportDialogData, ImportDialogResult>(ImportDialog, { data, maxWidth: '95vw', autoFocus: false })
       .afterClosed()

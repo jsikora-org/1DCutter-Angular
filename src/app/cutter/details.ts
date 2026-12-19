@@ -7,25 +7,26 @@ import { CutResult, Project } from '../core/models';
 import { PrintService } from '../shared/print.service';
 import { UNIT_PIPES, UnitService } from '../core/units';
 import { anglesFor, cutPlan, pieceRows, stockRows, totals } from './summary';
+import { TPipe } from '../core/i18n';
 
 /** Zestawienia 1D (surowiec, odcinki, lista cięć) — w dialogu i na wydruku. */
 @Component({
   selector: 'app-oned-details',
-  imports: [DatePipe, DecimalPipe, ...UNIT_PIPES],
+  imports: [TPipe, DatePipe, DecimalPipe, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let r = result();
     <div class="details">
       <header class="print-only">
         <h1>{{ project().projectName }}</h1>
-        <p>Rozkrój 1D · {{ today | date: 'dd.MM.yyyy' }}</p>
+        <p>{{ 'Rozkrój 1D ·' | t }} {{ today | date: 'dd.MM.yyyy' }}</p>
       </header>
 
       <div class="tables">
         <section>
-          <h3>Surowiec</h3>
+          <h3>{{ 'Surowiec' | t }}</h3>
           <table class="tbl">
-            <thead><tr><th>Długość [{{ units.symbol() }}]</th><th>Zużyte</th><th>Dostępne</th><th>Zostaje</th>@if (price()) { <th>Koszt</th> }</tr></thead>
+            <thead><tr><th>{{ 'Długość [' | t }}{{ units.symbol() }}]</th><th>{{ 'Zużyte' | t }}</th><th>{{ 'Dostępne' | t }}</th><th>{{ 'Zostaje' | t }}</th>@if (price()) { <th>{{ 'Koszt' | t }}</th> }</tr></thead>
             <tbody>
               @for (s of stock(); track s.length) {
                 <tr [class.muted]="s.used === 0">
@@ -40,9 +41,9 @@ import { anglesFor, cutPlan, pieceRows, stockRows, totals } from './summary';
           </table>
         </section>
         <section>
-          <h3>Odcinki</h3>
+          <h3>{{ 'Odcinki' | t }}</h3>
           <table class="tbl">
-            <thead><tr><th>Długość [{{ units.symbol() }}]</th>@if (hasAngles()) { <th>Kąty</th> }<th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
+            <thead><tr><th>{{ 'Długość [' | t }}{{ units.symbol() }}]</th>@if (hasAngles()) { <th>{{ 'Kąty' | t }}</th> }<th>{{ 'Zamówione' | t }}</th><th>{{ 'Wycięte' | t }}</th><th>{{ 'Brakuje' | t }}</th></tr></thead>
             <tbody>
               @for (p of pieces(); track p.length) {
                 <tr [class.warn]="p.missing > 0">
@@ -59,9 +60,9 @@ import { anglesFor, cutPlan, pieceRows, stockRows, totals } from './summary';
       </div>
 
       <section>
-        <h3>Lista cięć <span class="dim">— każdy rozkrój raz, z liczbą powtórzeń</span></h3>
+        <h3>{{ 'Lista cięć' | t }} <span class="dim">{{ '— każdy rozkrój raz, z liczbą powtórzeń' | t }}</span></h3>
         <table class="tbl">
-          <thead><tr><th>#</th><th>Pręt [{{ units.symbol() }}]</th><th>Ile razy</th><th>Rozkrój</th><th>Resztka / pręt</th><th class="print-only">✓</th></tr></thead>
+          <thead><tr><th>#</th><th>{{ 'Pręt [' | t }}{{ units.symbol() }}]</th><th>{{ 'Ile razy' | t }}</th><th>{{ 'Rozkrój' | t }}</th><th>{{ 'Resztka / pręt' | t }}</th><th class="print-only">✓</th></tr></thead>
           <tbody>
             @for (row of plan(); track row.no) {
               <tr>
@@ -82,8 +83,8 @@ import { anglesFor, cutPlan, pieceRows, stockRows, totals } from './summary';
       </section>
 
       <p class="dim foot">
-        Materiał {{ t().material | len }} · odcinki {{ t().net | len }} · rzaz {{ t().kerfLoss | len }}
-        · resztki {{ t().offcuts | len }} · cięć {{ r.resultCutCount }}
+        {{ 'Materiał' | t }} {{ t().material | len }} {{ '· odcinki' | t }} {{ t().net | len }} {{ '· rzaz' | t }} {{ t().kerfLoss | len }}
+        {{ '· resztki' | t }} {{ t().offcuts | len }} {{ '· cięć' | t }} {{ r.resultCutCount }}
       </p>
     </div>
   `,

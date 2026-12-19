@@ -7,6 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Template } from '../shared/templates';
+import { TPipe, t } from '../core/i18n';
 
 interface ProjectLike {
   id?: number;
@@ -36,10 +37,10 @@ export interface ProjectsDialogData<T extends ProjectLike> {
 
 @Component({
   selector: 'app-projects-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatMenuModule, MatProgressBarModule, MatTooltipModule],
+  imports: [TPipe, DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatMenuModule, MatProgressBarModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>{{ data.title }} <span class="dim count">{{ host.projects().length }} / {{ data.max }}</span></h2>
+    <h2 mat-dialog-title>{{ data.title | t }} <span class="dim count">{{ host.projects().length }} / {{ data.max }}</span></h2>
     <mat-dialog-content>
       @if (host.busy()) {
         <mat-progress-bar mode="indeterminate" />
@@ -53,37 +54,37 @@ export interface ProjectsDialogData<T extends ProjectLike> {
                 <mat-icon>{{ active ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
                 {{ active ? host.project().projectName : p.projectName }}
               </span>
-              <span class="dim item__date">zmieniony {{ p.projectModified | date: 'dd.MM.yyyy HH:mm' }}</span>
+              <span class="dim item__date">{{ 'zmieniony' | t }} {{ p.projectModified | date: 'dd.MM.yyyy HH:mm' }}</span>
             </button>
-            <button mat-icon-button type="button" (click)="remove(p)" aria-label="Usuń projekt"
+            <button mat-icon-button type="button" (click)="remove(p)" [attr.aria-label]="'Usuń projekt' | t"
               [disabled]="host.busy() || host.projects().length === 1"
-              [matTooltip]="host.projects().length === 1 ? 'Ostatniego projektu nie można usunąć' : 'Usuń'">
+              [matTooltip]="host.projects().length === 1 ? ('Ostatniego projektu nie można usunąć' | t) : ('Usuń' | t)">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </li>
         }
       </ul>
       @if (!host.canAddProject()) {
-        <p class="dim limit">Osiągnięto limit {{ data.max }} projektów — usuń któryś, żeby dodać nowy.</p>
+        <p class="dim limit">{{ 'Osiągnięto limit' | t }} {{ data.max }} {{ 'projektów — usuń któryś, żeby dodać nowy.' | t }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>Zamknij</button>
+      <button mat-button type="button" mat-dialog-close>{{ 'Zamknij' | t }}</button>
       <button mat-stroked-button type="button" (click)="duplicate()" [disabled]="host.busy() || !host.canAddProject()">
-        <mat-icon>content_copy</mat-icon> Duplikuj bieżący
+        <mat-icon>content_copy</mat-icon> {{ 'Duplikuj bieżący' | t }}
       </button>
       <button mat-stroked-button type="button" [matMenuTriggerFor]="tpl" [disabled]="host.busy() || !host.canAddProject()">
-        <mat-icon>auto_awesome</mat-icon> Z szablonu
+        <mat-icon>auto_awesome</mat-icon> {{ 'Z szablonu' | t }}
       </button>
       <mat-menu #tpl="matMenu">
         @for (t of data.templates; track t.name) {
           <button mat-menu-item type="button" (click)="template(t)">
-            <span class="tpl"><b>{{ t.name }}</b><span class="dim">{{ t.description }}</span></span>
+            <span class="tpl"><b>{{ t.name | t }}</b><span class="dim">{{ t.description | t }}</span></span>
           </button>
         }
       </mat-menu>
       <button mat-flat-button type="button" (click)="add()" [disabled]="host.busy() || !host.canAddProject()">
-        <mat-icon>add</mat-icon> Nowy
+        <mat-icon>add</mat-icon> {{ 'Nowy' | t }}
       </button>
     </mat-dialog-actions>
   `,
@@ -131,7 +132,7 @@ export class ProjectsDialog<T extends ProjectLike> {
   }
 
   protected async remove(p: T): Promise<void> {
-    if (!confirm(`Usunąć projekt „${p.projectName}”?`)) return;
+    if (!confirm(t('Usunąć projekt „{0}”?', p.projectName))) return;
     await this.host.removeProject(p.id!);
   }
 }

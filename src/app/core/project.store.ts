@@ -23,6 +23,7 @@ import { EXPORT_HEADER_1D, ImportedRow, downloadText, safeFileName, toCsv } from
 import { HistoryEntry, newEntryId, parseHistory, pushHistory, removeHistory } from '../shared/calc-history';
 import { label1D, metrics1D, times } from '../cutter/summary';
 import { InventoryStore, Offcut, usage1D } from '../inventory/inventory.store';
+import { t } from './i18n';
 
 const OFFLINE_KEY = 'onedcutter-offline-project';
 const SAVE_DEBOUNCE_MS = 3000;
@@ -144,7 +145,7 @@ export class ProjectStore {
       added = take.length;
       return { ...p, cutList: [...base, ...take] };
     });
-    if (added < incoming.length) this.toast(`Bez konta: wczytano ${added} z ${incoming.length} pozycji (limit ${ANON_MAX_CUTS}).`);
+    if (added < incoming.length) this.toast(t('Bez konta: wczytano {0} z {1} pozycji (limit {2}).', added, incoming.length, ANON_MAX_CUTS));
     return added;
   }
 
@@ -305,7 +306,7 @@ export class ProjectStore {
 
   async duplicate(): Promise<void> {
     const p = this.project();
-    await this.addProject({ ...p, projectName: `${p.projectName} (kopia)` });
+    await this.addProject({ ...p, projectName: `${p.projectName} ${t('(kopia)')}` });
   }
 
   /** Bez konta szablon po prostu zastępuje projekt w przeglądarce. */
@@ -418,7 +419,7 @@ export class ProjectStore {
   }
 
   private toast(message: string): void {
-    this.snack.open(message, 'OK', { duration: 5000 });
+    this.snack.open(t(message), t('OK'), { duration: 5000 });
   }
 }
 

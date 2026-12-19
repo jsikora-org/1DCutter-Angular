@@ -16,6 +16,7 @@ import { SheetProject } from '../sheet/models';
 import { SheetDetailsData, SheetDetailsDialog } from '../sheet/sheet-details';
 import { normalizeSheetProject, parseResult2D } from '../sheet/sheet-api';
 import { SheetSvg } from '../sheet/sheet-svg';
+import { TPipe } from '../core/i18n';
 
 interface Shared {
   mode: '1D' | '2D';
@@ -25,7 +26,7 @@ interface Shared {
 /** Publiczny podgląd udostępnionego projektu (tylko do odczytu). */
 @Component({
   selector: 'app-share-page',
-  imports: [DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, ResultsView, SheetSvg, ...UNIT_PIPES],
+  imports: [TPipe, DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, ResultsView, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './share-page.html',
   styleUrl: './share-page.scss',

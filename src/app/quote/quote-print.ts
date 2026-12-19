@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { QuoteTotals } from './quote';
+import { TPipe } from '../core/i18n';
 
 export interface QuoteDocument {
   number: string;
@@ -19,7 +20,7 @@ export interface QuoteDocument {
 /** Wydruk wyceny (A4) — renderowany przez PrintService. Marża wliczona w ceny pozycji. */
 @Component({
   selector: 'app-quote-print',
-  imports: [DatePipe, DecimalPipe],
+  imports: [TPipe, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let q = doc();
@@ -33,20 +34,20 @@ export interface QuoteDocument {
           </div>
         </div>
         <div class="meta">
-          <h1>Wycena</h1>
-          <div>nr {{ q.number }}</div>
-          <div>z dnia {{ q.date | date: 'dd.MM.yyyy' }}</div>
-          <div>ważna do {{ q.validUntil | date: 'dd.MM.yyyy' }}</div>
+          <h1>{{ 'Wycena' | t }}</h1>
+          <div>{{ 'nr' | t }} {{ q.number }}</div>
+          <div>{{ 'z dnia' | t }} {{ q.date | date: 'dd.MM.yyyy' }}</div>
+          <div>{{ 'ważna do' | t }} {{ q.validUntil | date: 'dd.MM.yyyy' }}</div>
         </div>
       </header>
 
       <section class="parties">
-        <div><span class="label">Dla:</span><pre>{{ q.client || '—' }}</pre></div>
-        <div><span class="label">Projekt:</span> {{ q.projectName }}</div>
+        <div><span class="label">{{ 'Dla:' | t }}</span><pre>{{ q.client || '—' }}</pre></div>
+        <div><span class="label">{{ 'Projekt:' | t }}</span> {{ q.projectName }}</div>
       </section>
 
       <table>
-        <thead><tr><th>#</th><th>Pozycja</th><th class="r">Ilość</th><th>j.m.</th><th class="r">Cena netto</th><th class="r">Wartość netto</th></tr></thead>
+        <thead><tr><th>#</th><th>{{ 'Pozycja' | t }}</th><th class="r">{{ 'Ilość' | t }}</th><th>{{ 'j.m.' | t }}</th><th class="r">{{ 'Cena netto' | t }}</th><th class="r">{{ 'Wartość netto' | t }}</th></tr></thead>
         <tbody>
           @for (l of q.totals.lines; track $index) {
             <tr>
@@ -62,13 +63,13 @@ export interface QuoteDocument {
       </table>
 
       <table class="sum">
-        <tr><td>Razem netto</td><td class="r">{{ q.totals.net | number: '1.2-2' }} {{ q.currency }}</td></tr>
-        <tr><td>VAT {{ q.vatPct }}%</td><td class="r">{{ q.totals.vat | number: '1.2-2' }} {{ q.currency }}</td></tr>
-        <tr class="gross"><td>Do zapłaty brutto</td><td class="r">{{ q.totals.gross | number: '1.2-2' }} {{ q.currency }}</td></tr>
+        <tr><td>{{ 'Razem netto' | t }}</td><td class="r">{{ q.totals.net | number: '1.2-2' }} {{ q.currency }}</td></tr>
+        <tr><td>{{ 'VAT' | t }} {{ q.vatPct }}%</td><td class="r">{{ q.totals.vat | number: '1.2-2' }} {{ q.currency }}</td></tr>
+        <tr class="gross"><td>{{ 'Do zapłaty brutto' | t }}</td><td class="r">{{ q.totals.gross | number: '1.2-2' }} {{ q.currency }}</td></tr>
       </table>
 
       @if (q.notes) {
-        <section class="notes"><span class="label">Uwagi:</span><pre>{{ q.notes }}</pre></section>
+        <section class="notes"><span class="label">{{ 'Uwagi:' | t }}</span><pre>{{ q.notes }}</pre></section>
       }
     </article>
   `,

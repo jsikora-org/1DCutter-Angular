@@ -7,6 +7,7 @@ import { UNIT_PIPES, UnitService } from '../core/units';
 import { PrintService } from '../shared/print.service';
 import { PlacedPart, Result2D, SheetLayout, SheetProject, partColor } from './models';
 import { SheetSvg } from './sheet-svg';
+import { TPipe, t } from '../core/i18n';
 
 interface PartGroup {
   partIndex: number;
@@ -24,7 +25,7 @@ export function groupParts(parts: PlacedPart[]): PartGroup[] {
     const key = `${p.partIndex}|${p.rotated}`;
     const g = map.get(key);
     if (g) g.count++;
-    else map.set(key, { partIndex: p.partIndex, name: p.name || `Formatka ${p.partIndex + 1}`, length: p.length, width: p.width, count: 1, rotated: p.rotated });
+    else map.set(key, { partIndex: p.partIndex, name: p.name || t('Formatka {0}', p.partIndex + 1), length: p.length, width: p.width, count: 1, rotated: p.rotated });
   }
   return [...map.values()].sort((a, b) => a.partIndex - b.partIndex);
 }
@@ -32,7 +33,7 @@ export function groupParts(parts: PlacedPart[]): PartGroup[] {
 /** Szczegóły 2D: każda płyta z podglądem, listą formatek i kolejnością cięć — w dialogu i na wydruku. */
 @Component({
   selector: 'app-sheet-details',
-  imports: [DatePipe, DecimalPipe, SheetSvg, ...UNIT_PIPES],
+  imports: [TPipe, DatePipe, DecimalPipe, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-details.html',
   styleUrl: './sheet-details.scss',
@@ -59,7 +60,7 @@ export class SheetDetails {
   }
 
   protected direction(c: { x1: number; x2: number }): string {
-    return c.x1 === c.x2 ? 'pionowe' : 'poziome';
+    return c.x1 === c.x2 ? t('pionowe') : t('poziome');
   }
 
   protected position(c: { x1: number; y1: number; x2: number }): number {
@@ -80,16 +81,16 @@ export interface SheetDetailsData {
 
 @Component({
   selector: 'app-sheet-details-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, SheetDetails],
+  imports: [TPipe, MatButtonModule, MatDialogModule, MatIconModule, SheetDetails],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Szczegóły i lista cięć</h2>
+    <h2 mat-dialog-title>{{ 'Szczegóły i lista cięć' | t }}</h2>
     <mat-dialog-content>
       <app-sheet-details [result]="data.result" [project]="data.project" [currency]="data.currency" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>Zamknij</button>
-      <button mat-flat-button type="button" (click)="print()"><mat-icon>print</mat-icon> Drukuj / PDF</button>
+      <button mat-button type="button" mat-dialog-close>{{ 'Zamknij' | t }}</button>
+      <button mat-flat-button type="button" (click)="print()"><mat-icon>print</mat-icon> {{ 'Drukuj / PDF' | t }}</button>
     </mat-dialog-actions>
   `,
 })

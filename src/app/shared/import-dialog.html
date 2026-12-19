@@ -1,26 +1,26 @@
-<h2 mat-dialog-title>{{ data.title }}</h2>
+<h2 mat-dialog-title>{{ data.title | t }}</h2>
 <mat-dialog-content class="content">
   <div class="source">
     <label class="file">
       <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" (change)="onFile($event)" />
       <mat-icon>upload_file</mat-icon>
-      <span>{{ fileName() ?? 'Wybierz plik CSV / TXT' }}</span>
+      <span>{{ fileName() ?? ('Wybierz plik CSV / TXT' | t) }}</span>
     </label>
-    <span class="dim">albo wklej poniżej (np. kolumny skopiowane z Excela)</span>
+    <span class="dim">{{ 'albo wklej poniżej (np. kolumny skopiowane z Excela)' | t }}</span>
     @if (!data.text) {
-      <textarea rows="3" placeholder="nazwa;dlugosc;szerokosc;ilosc&#10;Bok;720;560;2" (input)="onPaste($event)"></textarea>
+      <textarea rows="3" [placeholder]="'nazwa;dlugosc;szerokosc;ilosc&#10;Bok;720;560;2' | t" (input)="onPaste($event)"></textarea>
     }
   </div>
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error">{{ error() | t }}</p>
   }
 
   @if (rows().length > 0) {
     <div class="opts">
-      <mat-slide-toggle [checked]="header()" (change)="setHeader($event.checked)">Pierwszy wiersz to nagłówek</mat-slide-toggle>
-      <mat-slide-toggle [checked]="replace()" (change)="replace.set($event.checked)">Zastąp obecną listę</mat-slide-toggle>
-      <label class="unit">Wymiary w pliku:
+      <mat-slide-toggle [checked]="header()" (change)="setHeader($event.checked)">{{ 'Pierwszy wiersz to nagłówek' | t }}</mat-slide-toggle>
+      <mat-slide-toggle [checked]="replace()" (change)="replace.set($event.checked)">{{ 'Zastąp obecną listę' | t }}</mat-slide-toggle>
+      <label class="unit">{{ 'Wymiary w pliku:' | t }}
         <select [value]="fileUnit()" (change)="fileUnit.set($any($event.target).value)">
           @for (u of unitList; track u.id) {
             <option [value]="u.id" [selected]="fileUnit() === u.id">{{ u.symbol }}</option>
@@ -35,10 +35,10 @@
           <tr>
             @for (i of columnIndexes(); track i) {
               <th>
-                <select [value]="mapping()[i] ?? ''" (change)="setColumn(i, $any($event.target).value)" [attr.aria-label]="'Kolumna ' + (i + 1)">
-                  <option value="">— pomiń —</option>
+                <select [value]="mapping()[i] ?? ''" (change)="setColumn(i, $any($event.target).value)" [attr.aria-label]="('Kolumna ' | t) + (i + 1)">
+                  <option value="">{{ '— pomiń —' | t }}</option>
                   @for (f of data.fields; track f.id) {
-                    <option [value]="f.id" [selected]="mapping()[i] === f.id">{{ f.label }}</option>
+                    <option [value]="f.id" [selected]="mapping()[i] === f.id">{{ f.label | t }}</option>
                   }
                 </select>
               </th>
@@ -59,12 +59,12 @@
 
     <p class="summary">
       @if (missingRequired().length > 0) {
-        <span class="error">Wskaż kolumnę: {{ missingRequired().join(', ') }}</span>
+        <span class="error">{{ 'Wskaż kolumnę:' | t }} {{ missingRequired().join(', ') }}</span>
       } @else {
-        Do wczytania: <b>{{ result().rows.length }}</b> {{ result().rows.length === 1 ? 'pozycja' : 'pozycji' }}
+        {{ 'Do wczytania:' | t }} <b>{{ result().rows.length }}</b> {{ result().rows.length === 1 ? 'pozycja' : 'pozycji' }}
         @if (result().skipped.length > 0) {
-          <span class="dim">· pominięte wiersze:
-            @for (s of result().skipped.slice(0, 5); track s.line) { {{ s.line }} ({{ s.reason }}){{ $last ? '' : ', ' }} }
+          <span class="dim">{{ '· pominięte wiersze:' | t }}
+            @for (s of result().skipped.slice(0, 5); track s.line) { {{ s.line }} ({{ s.reason | t }}){{ $last ? '' : ', ' }} }
             @if (result().skipped.length > 5) { … }
           </span>
         }
@@ -73,9 +73,9 @@
   }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Anuluj</button>
+  <button mat-button type="button" mat-dialog-close>{{ 'Anuluj' | t }}</button>
   <button mat-flat-button type="button" (click)="confirm()"
     [disabled]="rows().length === 0 || missingRequired().length > 0 || result().rows.length === 0">
-    <mat-icon>playlist_add</mat-icon> Wczytaj
+    <mat-icon>playlist_add</mat-icon> {{ 'Wczytaj' | t }}
   </button>
 </mat-dialog-actions>

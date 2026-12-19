@@ -8,6 +8,7 @@ import { Cut, SheetLayout, partColor } from '../sheet/models';
 import { SheetSvg } from '../sheet/sheet-svg';
 import { SheetStore } from '../sheet/sheet.store';
 import { ScreenWakeLock, setDone, toggle } from './progress';
+import { TPipe, t } from '../core/i18n';
 
 interface WorkSheet {
   no: number;
@@ -17,7 +18,7 @@ interface WorkSheet {
 /** Tryb warsztatowy 2D: płyta po płycie, cięcie po cięciu, odhaczanie formatek dotknięciem. */
 @Component({
   selector: 'app-workshop-2d',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, SheetSvg, ...UNIT_PIPES],
+  imports: [TPipe, RouterLink, MatButtonModule, MatIconModule, MatTooltipModule, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workshop-2d.html',
   styleUrls: ['./workshop.scss', './workshop-2d.scss'],
@@ -81,8 +82,8 @@ export class Workshop2D implements OnDestroy {
   protected describe(c: Cut): string {
     const horizontal = c.y1 === c.y2;
     return horizontal
-      ? `Poziome — ${this.units.format(c.y1)} od górnej krawędzi płyty, długość ${this.units.format(c.length)}`
-      : `Pionowe — ${this.units.format(c.x1)} od lewej krawędzi płyty, długość ${this.units.format(c.length)}`;
+      ? t('Poziome — {0} od górnej krawędzi płyty, długość {1}', this.units.format(c.y1), this.units.format(c.length))
+      : t('Pionowe — {0} od lewej krawędzi płyty, długość {1}', this.units.format(c.x1), this.units.format(c.length));
   }
 
   protected goSheet(i: number): void {
@@ -111,7 +112,7 @@ export class Workshop2D implements OnDestroy {
   }
 
   protected reset(): void {
-    if (confirm('Wyzerować postęp?')) this.store.updateProgress(() => ({ done: [] }));
+    if (confirm(t('Wyzerować postęp?'))) this.store.updateProgress(() => ({ done: [] }));
   }
 
   protected async toggleAwake(): Promise<void> {

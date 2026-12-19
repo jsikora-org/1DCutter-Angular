@@ -2,17 +2,17 @@
 <div class="details">
   <header class="print-only">
     <h1>{{ project().projectName }}</h1>
-    <p>Rozkrój 2D · {{ today | date: 'dd.MM.yyyy' }} · {{ r.summary.sheets }} płyt · wykorzystanie {{ r.summary.utilization * 100 | number: '1.1-1' }}%</p>
+    <p>{{ 'Rozkrój 2D ·' | t }} {{ today | date: 'dd.MM.yyyy' }} · {{ r.summary.sheets }} {{ 'płyt · wykorzystanie' | t }} {{ r.summary.utilization * 100 | number: '1.1-1' }}%</p>
   </header>
 
   <section>
-    <h3>Zużycie płyt</h3>
+    <h3>{{ 'Zużycie płyt' | t }}</h3>
     <table class="tbl">
-      <thead><tr><th>Płyta</th><th>Wymiar</th><th>Zużyte</th><th>Dostępne</th><th>Koszt</th></tr></thead>
+      <thead><tr><th>{{ 'Płyta' | t }}</th><th>{{ 'Wymiar' | t }}</th><th>{{ 'Zużyte' | t }}</th><th>{{ 'Dostępne' | t }}</th><th>{{ 'Koszt' | t }}</th></tr></thead>
       <tbody>
         @for (s of r.stock; track s.stockIndex) {
           <tr [class.muted]="s.used === 0">
-            <td>{{ s.name || 'Płyta ' + (s.stockIndex + 1) }}</td>
+            <td>{{ s.name || ('Płyta ' | t) + (s.stockIndex + 1) }}</td>
             <td class="mono">{{ s.length | len: 'bare' }} × {{ s.width | len }}</td>
             <td class="mono"><b>{{ s.used }}</b></td>
             <td class="mono">{{ s.available ?? '∞' }}</td>
@@ -26,20 +26,20 @@
   @for (l of r.sheets; track $index; let i = $index) {
     <section class="sheet">
       <h3>
-        Płyta {{ range(l, i) }}: {{ l.name || 'Płyta' }} <span class="mono">{{ l.length | len: 'bare' }} × {{ l.width | len }}</span>
-        @if (l.count > 1) { — <b>{{ l.count }}×</b> ten sam rozkrój }
+        {{ 'Płyta' | t }} {{ range(l, i) }}: {{ l.name || ('Płyta' | t) }} <span class="mono">{{ l.length | len: 'bare' }} × {{ l.width | len }}</span>
+        @if (l.count > 1) { — <b>{{ l.count }}×</b> {{ 'ten sam rozkrój' | t }} }
         <span class="dim">· {{ l.utilization * 100 | number: '1.1-1' }}%</span>
       </h3>
       <div class="sheet__body">
         <app-sheet-svg class="sheet__svg" [layout]="l" [parts]="project().parts" [showNumbers]="true" [showCuts]="!!l.cuts" [printMode]="true" />
         <div class="sheet__lists">
           <table class="tbl">
-            <thead><tr><th>Nr</th><th>Formatka</th><th>Wymiar [{{ units.symbol() }}]</th><th>Szt.</th></tr></thead>
+            <thead><tr><th>{{ 'Nr' | t }}</th><th>{{ 'Formatka' | t }}</th><th>{{ 'Wymiar [' | t }}{{ units.symbol() }}]</th><th>{{ 'Szt.' | t }}</th></tr></thead>
             <tbody>
               @for (g of groups()[i]; track g.partIndex + '-' + g.rotated) {
                 <tr>
                   <td><span class="dot" [style.background]="color(g.partIndex)"></span> {{ g.partIndex + 1 }}</td>
-                  <td>{{ g.name }} @if (g.rotated) { <span class="dim">(obr.)</span> }</td>
+                  <td>{{ g.name | t }} @if (g.rotated) { <span class="dim">{{ '(obr.)' | t }}</span> }</td>
                   <td class="mono">{{ g.length | len: 'bare' }} × {{ g.width | len: 'bare' }}</td>
                   <td class="mono">{{ g.count }}</td>
                 </tr>
@@ -48,7 +48,7 @@
           </table>
           @if (l.cuts && l.cuts.length > 0) {
             <table class="tbl cuts">
-              <thead><tr><th>Cięcie</th><th>Kierunek</th><th>Pozycja [{{ units.symbol() }}]</th><th>Długość</th></tr></thead>
+              <thead><tr><th>{{ 'Cięcie' | t }}</th><th>{{ 'Kierunek' | t }}</th><th>{{ 'Pozycja [' | t }}{{ units.symbol() }}]</th><th>{{ 'Długość' | t }}</th></tr></thead>
               <tbody>
                 @for (c of l.cuts; track c.order) {
                   <tr>
@@ -68,16 +68,16 @@
 
   @if (r.unplaced.length > 0) {
     <section>
-      <h3>Niezmieszczone</h3>
+      <h3>{{ 'Niezmieszczone' | t }}</h3>
       <table class="tbl">
-        <thead><tr><th>Formatka</th><th>Wymiar</th><th>Szt.</th><th>Powód</th></tr></thead>
+        <thead><tr><th>{{ 'Formatka' | t }}</th><th>{{ 'Wymiar' | t }}</th><th>{{ 'Szt.' | t }}</th><th>{{ 'Powód' | t }}</th></tr></thead>
         <tbody>
           @for (u of r.unplaced; track u.partIndex) {
             <tr class="warn">
-              <td>{{ u.name || 'Pozycja ' + (u.partIndex + 1) }}</td>
+              <td>{{ u.name || ('Pozycja ' | t) + (u.partIndex + 1) }}</td>
               <td class="mono">{{ u.length | len: 'bare' }} × {{ u.width | len }}</td>
               <td class="mono">{{ u.count }}</td>
-              <td>{{ u.reason }}</td>
+              <td>{{ u.reason | t }}</td>
             </tr>
           }
         </tbody>

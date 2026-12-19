@@ -4,6 +4,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { API, errorMessage } from '../core/api';
 import { AuthService } from '../core/auth.service';
+import { t } from '../core/i18n';
 
 export type OffcutKind = '1D' | '2D';
 
@@ -116,7 +117,7 @@ export class InventoryStore {
   }
 
   private toast(message: string): void {
-    this.snack.open(message, 'OK', { duration: 5000 });
+    this.snack.open(t(message), t('OK'), { duration: 5000 });
   }
 }
 

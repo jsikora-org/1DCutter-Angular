@@ -1,4 +1,5 @@
 import { Injectable, Pipe, PipeTransform, computed, inject, signal } from '@angular/core';
+import { t, INTL_LOCALE } from './i18n';
 
 /**
  * Jednostki wyświetlania. Dane (API, baza, CSV, obliczenia) są ZAWSZE w mm — przeliczamy tylko przy
@@ -76,7 +77,7 @@ export class UnitService {
 
   /** Długość "bieżąca" (cięcia, okleina): mb albo ft. */
   formatRun(mm: number): string {
-    return this.imperial() ? `${numberFormat(1).format(mm / 304.8)} ft` : `${numberFormat(1).format(mm / 1000)} mb`;
+    return this.imperial() ? `${numberFormat(1).format(mm / 304.8)} ft` : `${numberFormat(1).format(mm / 1000)} ${t('mb')}`;
   }
 }
 
@@ -98,7 +99,7 @@ const formats = new Map<number, Intl.NumberFormat>();
 function numberFormat(decimals: number): Intl.NumberFormat {
   let f = formats.get(decimals);
   if (!f) {
-    f = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: decimals });
+    f = new Intl.NumberFormat(INTL_LOCALE, { maximumFractionDigits: decimals });
     formats.set(decimals, f);
   }
   return f;

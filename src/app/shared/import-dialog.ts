@@ -16,6 +16,7 @@ import {
   saveProfile,
 } from './csv';
 import { UNITS, Unit } from '../core/units';
+import { TPipe } from '../core/i18n';
 
 export interface ImportDialogData {
   title: string;
@@ -33,7 +34,7 @@ const PREVIEW_ROWS = 8;
 
 @Component({
   selector: 'app-import-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatSlideToggleModule],
+  imports: [TPipe, MatButtonModule, MatDialogModule, MatIconModule, MatSlideToggleModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './import-dialog.html',
   styleUrl: './import-dialog.scss',

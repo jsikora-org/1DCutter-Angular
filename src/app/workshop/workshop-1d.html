@@ -1,24 +1,24 @@
 <section class="panel bar-top">
-  <a mat-icon-button routerLink="/1d" aria-label="Wróć do projektu"><mat-icon>arrow_back</mat-icon></a>
+  <a mat-icon-button routerLink="/1d" [attr.aria-label]="'Wróć do projektu' | t"><mat-icon>arrow_back</mat-icon></a>
   <h1>{{ store.project().projectName }}</h1>
   <span class="spacer"></span>
   <button mat-stroked-button type="button" (click)="hideDone.set(!hideDone())">
-    <mat-icon>{{ hideDone() ? 'visibility' : 'visibility_off' }}</mat-icon> {{ hideDone() ? 'Pokaż wszystkie' : 'Ukryj gotowe' }}
+    <mat-icon>{{ hideDone() ? 'visibility' : 'visibility_off' }}</mat-icon> {{ hideDone() ? ('Pokaż wszystkie' | t) : ('Ukryj gotowe' | t) }}
   </button>
-  <button mat-icon-button type="button" (click)="toggleAwake()" [matTooltip]="awake() ? 'Ekran nie gaśnie' : 'Nie wygaszaj ekranu'"
+  <button mat-icon-button type="button" (click)="toggleAwake()" [matTooltip]="awake() ? ('Ekran nie gaśnie' | t) : ('Nie wygaszaj ekranu' | t)"
     [attr.aria-pressed]="awake()"><mat-icon>{{ awake() ? 'light_mode' : 'bedtime' }}</mat-icon></button>
-  <button mat-icon-button type="button" (click)="reset()" matTooltip="Wyzeruj postęp" aria-label="Wyzeruj"><mat-icon>restart_alt</mat-icon></button>
+  <button mat-icon-button type="button" (click)="reset()" [matTooltip]="'Wyzeruj postęp' | t" [attr.aria-label]="'Wyzeruj' | t"><mat-icon>restart_alt</mat-icon></button>
 </section>
 
 @if (bars().length === 0) {
-  <section class="panel dim">Najpierw policz rozkrój w projekcie.</section>
+  <section class="panel dim">{{ 'Najpierw policz rozkrój w projekcie.' | t }}</section>
 } @else {
   <section class="panel">
     <div class="progress">
-      <b class="mono">{{ doneCount() }} / {{ bars().length }}</b> prętów
+      <b class="mono">{{ doneCount() }} / {{ bars().length }}</b> {{ 'prętów' | t }}
       <div class="track"><div class="fill" [style.width.%]="(doneCount() / bars().length) * 100"></div></div>
-      @if (doneCount() === bars().length) { <span class="done-chip"><mat-icon>task_alt</mat-icon> Gotowe!</span> }
-      @else { <button mat-button type="button" (click)="all()">Wszystkie gotowe</button> }
+      @if (doneCount() === bars().length) { <span class="done-chip"><mat-icon>task_alt</mat-icon> {{ 'Gotowe!' | t }}</span> }
+      @else { <button mat-button type="button" (click)="all()">{{ 'Wszystkie gotowe' | t }}</button> }
     </div>
   </section>
 
@@ -28,13 +28,13 @@
         [attr.aria-pressed]="done().has(b.key)">
         <span class="card__no mono">#{{ b.no }}</span>
         <span class="card__body">
-          <span class="card__stock dim">pręt {{ b.stockLength | len }} @if (b.same) { <span class="same">· ten sam rozkrój</span> }</span>
+          <span class="card__stock dim">{{ 'pręt' | t }} {{ b.stockLength | len }} @if (b.same) { <span class="same">{{ '· ten sam rozkrój' | t }}</span> }</span>
           <span class="card__pieces mono">
             @for (l of b.layout; track l.length; let last = $last) {
               <span class="piece"><b>{{ l.count }}×</b> {{ l.length | len: 'bare' }}@if (angles(l.length); as a) { <small>{{ a }}</small> }</span>@if (!last) { <span class="dim">+</span> }
             }
           </span>
-          <span class="dim small">resztka {{ b.offcut | len }}</span>
+          <span class="dim small">{{ 'resztka' | t }} {{ b.offcut | len }}</span>
         </span>
         <mat-icon class="card__check">{{ done().has(b.key) ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
       </button>

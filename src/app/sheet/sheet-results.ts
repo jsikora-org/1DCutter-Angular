@@ -12,10 +12,11 @@ import { partColor } from './models';
 import { SheetDetailsData, SheetDetailsDialog } from './sheet-details';
 import { SheetSvg } from './sheet-svg';
 import { SheetStore } from './sheet.store';
+import { TPipe } from '../core/i18n';
 
 @Component({
   selector: 'app-sheet-results',
-  imports: [DecimalPipe, MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule, SheetSvg, ...UNIT_PIPES],
+  imports: [TPipe, DecimalPipe, MatButtonModule, MatIconModule, MatSlideToggleModule, MatTooltipModule, SheetSvg, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-results.html',
   styleUrl: './sheet-results.scss',

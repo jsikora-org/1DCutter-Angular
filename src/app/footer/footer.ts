@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
+import { TPipe } from '../core/i18n';
 
 interface FooterApp {
   url: string;
@@ -13,7 +14,7 @@ interface FooterApp {
 
 @Component({
   selector: 'app-footer',
-  imports: [MatButtonModule, MatIconModule, MatDividerModule],
+  imports: [TPipe, MatButtonModule, MatIconModule, MatDividerModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './footer.html',
   styleUrl: './footer.scss',

@@ -29,10 +29,11 @@ import { EdgePicker } from './edge-picker';
 import { ANON_MAX_PARTS, ANON_MAX_SHEETS, FirstCut, MAX_SHEET_PROJECTS, SheetProject, partColor } from './models';
 import { SheetResults } from './sheet-results';
 import { SheetStore } from './sheet.store';
+import { TPipe, t } from '../core/i18n';
 
 @Component({
   selector: 'app-sheet-page',
-  imports: [
+  imports: [TPipe, 
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -68,9 +69,9 @@ export class SheetPage {
   protected readonly anonMaxParts = ANON_MAX_PARTS;
   protected readonly templates = SHEET_TEMPLATES.map((t) => ({ name: t.name, description: t.description }));
   protected readonly firstCuts: { id: FirstCut; label: string }[] = [
-    { id: 'AUTO', label: 'Automatycznie (najlepszy wynik)' },
-    { id: 'LENGTH', label: 'Pasy wzdłuż długości płyty' },
-    { id: 'WIDTH', label: 'Pasy w poprzek płyty' },
+    { id: 'AUTO', label: t('Automatycznie (najlepszy wynik)') },
+    { id: 'LENGTH', label: t('Pasy wzdłuż długości płyty') },
+    { id: 'WIDTH', label: t('Pasy w poprzek płyty') },
   ];
 
   /** Kolumny materiał/grubość — widoczne, gdy któraś płyta/formatka je ma albo użytkownik je włączył. */
@@ -99,7 +100,7 @@ export class SheetPage {
 
   protected openProjects(): void {
     const data: ProjectsDialogData<SheetProject> = {
-      title: 'Projekty 2D',
+      title: t('Projekty 2D'),
       max: MAX_SHEET_PROJECTS,
       host: this.store,
       templates: SHEET_TEMPLATES,
@@ -138,9 +139,9 @@ export class SheetPage {
         material: r.stock
           .filter((s) => s.used > 0)
           .map((s) => ({
-            name: `${offcuts.has(s.stockIndex) ? 'Resztka' : s.name || 'Płyta'} ${this.units.format(s.length, true)} × ${this.units.format(s.width)}`,
+            name: `${offcuts.has(s.stockIndex) ? t('Resztka') : s.name || t('Płyta')} ${this.units.format(s.length, true)} × ${this.units.format(s.width)}`,
             qty: s.used,
-            unit: 'szt.',
+            unit: t('szt.'),
             price: offcuts.has(s.stockIndex) ? 0 : s.used ? Math.round((s.cost / s.used) * 100) / 100 : 0,
           })),
         edgeMeters: r.summary.edgeBanding / 1000,
@@ -163,7 +164,7 @@ export class SheetPage {
 
   protected openHistory(): void {
     const data: HistoryDialogData = {
-      title: 'Historia obliczeń 2D',
+      title: t('Historia obliczeń 2D'),
       entries: this.store.history,
       metrics: metricDefs('2D', this.units, this.store.currency),
       restore: (id) => this.store.restoreHistory(id),
@@ -177,7 +178,7 @@ export class SheetPage {
   }
 
   protected openImport(text?: string): void {
-    const data: ImportDialogData = { title: 'Import formatek', fields: FIELDS_2D, text };
+    const data: ImportDialogData = { title: t('Import formatek'), fields: FIELDS_2D, text };
     this.dialog
       .open<ImportDialog, ImportDialogData, ImportDialogResult>(ImportDialog, { data, maxWidth: '95vw', autoFocus: false })
       .afterClosed()

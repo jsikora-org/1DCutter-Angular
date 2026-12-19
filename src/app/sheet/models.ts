@@ -1,4 +1,5 @@
 import { Metrics } from '../shared/calc-history';
+import { t } from '../core/i18n';
 
 /** Rozkrój 2D — kształty zgodne z Model2D w backendzie. Wymiary w mm; długość = oś X (wzdłuż słoju). */
 
@@ -230,6 +231,6 @@ export function metrics2D(r: Result2D): Metrics {
 
 export function label2D(p: SheetProject): string {
   const o = p.options;
-  const mode = o.guillotine ? (o.firstCut === 'LENGTH' ? 'Gilotyna, pasy wzdłuż' : o.firstCut === 'WIDTH' ? 'Gilotyna, pasy w poprzek' : 'Gilotyna') : 'CNC';
-  return `${mode} · rzaz ${o.kerf ?? 0} · obrzeże ${o.trim ?? 0}`;
+  const mode = t(o.guillotine ? (o.firstCut === 'LENGTH' ? 'Gilotyna, pasy wzdłuż' : o.firstCut === 'WIDTH' ? 'Gilotyna, pasy w poprzek' : 'Gilotyna') : 'CNC');
+  return `${mode} · ${t('rzaz')} ${o.kerf ?? 0} · ${t('obrzeże')} ${o.trim ?? 0}`;
 }

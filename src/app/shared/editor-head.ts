@@ -6,26 +6,27 @@ import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
+import { TPipe } from '../core/i18n';
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'offline';
 
 /** Wspólny pasek edytora 1D/2D: nazwa, zapis, cofnij/ponów, projekty, szablony, import/eksport, Oblicz. */
 @Component({
   selector: 'app-editor-head',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTooltipModule],
+  imports: [TPipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="head panel no-print">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="head__name">
-        <mat-label>Nazwa projektu</mat-label>
+        <mat-label>{{ 'Nazwa projektu' | t }}</mat-label>
         <input matInput [value]="name()" (input)="rename.emit($any($event.target).value)" maxlength="80" />
       </mat-form-field>
 
       <div class="head__group">
-        <button mat-icon-button type="button" (click)="undo.emit()" [disabled]="!canUndo()" matTooltip="Cofnij (Ctrl+Z)" aria-label="Cofnij">
+        <button mat-icon-button type="button" (click)="undo.emit()" [disabled]="!canUndo()" [matTooltip]="'Cofnij (Ctrl+Z)' | t" [attr.aria-label]="'Cofnij' | t">
           <mat-icon>undo</mat-icon>
         </button>
-        <button mat-icon-button type="button" (click)="redo.emit()" [disabled]="!canRedo()" matTooltip="Ponów (Ctrl+Y)" aria-label="Ponów">
+        <button mat-icon-button type="button" (click)="redo.emit()" [disabled]="!canRedo()" [matTooltip]="'Ponów (Ctrl+Y)' | t" [attr.aria-label]="'Ponów' | t">
           <mat-icon>redo</mat-icon>
         </button>
       </div>
@@ -33,45 +34,45 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'offline';
       @if (loggedIn()) {
         <span class="save-state save-state--{{ saveState() }}">
           @switch (saveState()) {
-            @case ('saved') { <mat-icon>cloud_done</mat-icon> Zapisano }
-            @case ('pending') { <mat-icon>edit</mat-icon> Zmiany… }
-            @case ('saving') { <mat-icon>cloud_upload</mat-icon> Zapisywanie… }
-            @case ('error') { <mat-icon>cloud_off</mat-icon> Błąd zapisu }
-            @case ('offline') { <mat-icon>wifi_off</mat-icon> Offline — zapiszę po połączeniu }
+            @case ('saved') { <mat-icon>cloud_done</mat-icon> {{ 'Zapisano' | t }} }
+            @case ('pending') { <mat-icon>edit</mat-icon> {{ 'Zmiany…' | t }} }
+            @case ('saving') { <mat-icon>cloud_upload</mat-icon> {{ 'Zapisywanie…' | t }} }
+            @case ('error') { <mat-icon>cloud_off</mat-icon> {{ 'Błąd zapisu' | t }} }
+            @case ('offline') { <mat-icon>wifi_off</mat-icon> {{ 'Offline — zapiszę po połączeniu' | t }} }
           }
         </span>
         <button mat-stroked-button type="button" (click)="projects.emit()" [disabled]="busy()">
-          <mat-icon>folder_open</mat-icon> Projekty ({{ projectsCount() }})
+          <mat-icon>folder_open</mat-icon> {{ 'Projekty (' | t }}{{ projectsCount() }})
         </button>
-        <button mat-icon-button type="button" (click)="share.emit()" [matTooltip]="shared() ? 'Udostępniony linkiem' : 'Udostępnij linkiem'"
-          aria-label="Udostępnij" [class.shared]="shared()">
+        <button mat-icon-button type="button" (click)="share.emit()" [matTooltip]="shared() ? ('Udostępniony linkiem' | t) : ('Udostępnij linkiem' | t)"
+          [attr.aria-label]="'Udostępnij' | t" [class.shared]="shared()">
           <mat-icon>{{ shared() ? 'link' : 'share' }}</mat-icon>
         </button>
       } @else {
-        <button mat-stroked-button type="button" [matMenuTriggerFor]="tpl"><mat-icon>auto_awesome</mat-icon> Szablony</button>
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="tpl"><mat-icon>auto_awesome</mat-icon> {{ 'Szablony' | t }}</button>
         <mat-menu #tpl="matMenu">
           @for (t of templateNames(); track t.name; let i = $index) {
             <button mat-menu-item type="button" (click)="template.emit(i)">
-              <span class="tpl"><b>{{ t.name }}</b><span class="dim">{{ t.description }}</span></span>
+              <span class="tpl"><b>{{ t.name | t }}</b><span class="dim">{{ t.description | t }}</span></span>
             </button>
           }
         </mat-menu>
       }
 
-      <button mat-stroked-button type="button" [matMenuTriggerFor]="io"><mat-icon>swap_vert</mat-icon> Import / eksport</button>
+      <button mat-stroked-button type="button" [matMenuTriggerFor]="io"><mat-icon>swap_vert</mat-icon> {{ 'Import / eksport' | t }}</button>
       <mat-menu #io="matMenu">
-        <button mat-menu-item type="button" (click)="import.emit()"><mat-icon>upload_file</mat-icon> Importuj z pliku CSV…</button>
-        <button mat-menu-item type="button" (click)="export.emit()"><mat-icon>download</mat-icon> Eksportuj do CSV</button>
+        <button mat-menu-item type="button" (click)="import.emit()"><mat-icon>upload_file</mat-icon> {{ 'Importuj z pliku CSV…' | t }}</button>
+        <button mat-menu-item type="button" (click)="export.emit()"><mat-icon>download</mat-icon> {{ 'Eksportuj do CSV' | t }}</button>
       </mat-menu>
 
       <button mat-flat-button type="button" class="head__calc" (click)="calculate.emit()" [disabled]="calculating() || loading()">
-        <mat-icon>play_arrow</mat-icon> Oblicz
+        <mat-icon>play_arrow</mat-icon> {{ 'Oblicz' | t }}
       </button>
 
       @if (!loggedIn()) {
         <span class="dim hint">
           <mat-icon>info</mat-icon>
-          Bez konta projekt zostaje w tej przeglądarce. <a routerLink="/register">Załóż konto</a> — 5 projektów, więcej pozycji, dokładniejsze metody.
+          {{ 'Bez konta projekt zostaje w tej przeglądarce.' | t }} <a routerLink="/register">{{ 'Załóż konto' | t }}</a> {{ '— 5 projektów, więcej pozycji, dokładniejsze metody.' | t }}
         </span>
       }
     </section>

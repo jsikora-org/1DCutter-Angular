@@ -4,6 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatIconModule } from '@angular/material/icon';
 import { UNIT_PIPES } from '../core/units';
 import { InventoryStore, InventoryUsage, Offcut, OffcutKind } from './inventory.store';
+import { TPipe } from '../core/i18n';
 
 export interface SettleDialogData {
   kind: OffcutKind;
@@ -16,19 +17,19 @@ export interface SettleDialogData {
 /** Rozliczenie cięcia z magazynem: zdejmij zużyte resztki, dodaj nowe użyteczne. */
 @Component({
   selector: 'app-settle-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, ...UNIT_PIPES],
+  imports: [TPipe, MatButtonModule, MatDialogModule, MatIconModule, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Rozliczenie cięcia z magazynem</h2>
+    <h2 mat-dialog-title>{{ 'Rozliczenie cięcia z magazynem' | t }}</h2>
     <mat-dialog-content class="content">
-      <h3><mat-icon>remove_circle_outline</mat-icon> Zużyte resztki z magazynu</h3>
+      <h3><mat-icon>remove_circle_outline</mat-icon> {{ 'Zużyte resztki z magazynu' | t }}</h3>
       @for (u of data.used; track u.id; let i = $index) {
-        <label class="row"><input type="checkbox" [checked]="useOn()[i]" (change)="flip(useOn, i)" /> {{ u.label }} × {{ u.quantity }}</label>
+        <label class="row"><input type="checkbox" [checked]="useOn()[i]" (change)="flip(useOn, i)" /> {{ u.label | t }} × {{ u.quantity }}</label>
       } @empty {
-        <p class="dim">Do tego cięcia nie użyto resztek z magazynu.</p>
+        <p class="dim">{{ 'Do tego cięcia nie użyto resztek z magazynu.' | t }}</p>
       }
 
-      <h3><mat-icon>add_circle_outline</mat-icon> Nowe resztki do magazynu</h3>
+      <h3><mat-icon>add_circle_outline</mat-icon> {{ 'Nowe resztki do magazynu' | t }}</h3>
       @for (o of data.proposals; track $index; let i = $index) {
         <label class="row">
           <input type="checkbox" [checked]="addOn()[i]" (change)="flip(addOn, i)" />
@@ -36,12 +37,12 @@ export interface SettleDialogData {
           × {{ o.quantity }} @if (o.material || o.thickness) { <span class="dim">· {{ o.material ?? '' }} {{ o.thickness ? (o.thickness | len) : '' }}</span> }
         </label>
       } @empty {
-        <p class="dim">Brak użytecznych resztek — ustaw „minimalną resztkę” w ustawieniach, żeby je wykrywać.</p>
+        <p class="dim">{{ 'Brak użytecznych resztek — ustaw „minimalną resztkę” w ustawieniach, żeby je wykrywać.' | t }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>Anuluj</button>
-      <button mat-flat-button type="button" (click)="confirm()" [disabled]="pending()"><mat-icon>inventory</mat-icon> Rozlicz</button>
+      <button mat-button type="button" mat-dialog-close>{{ 'Anuluj' | t }}</button>
+      <button mat-flat-button type="button" (click)="confirm()" [disabled]="pending()"><mat-icon>inventory</mat-icon> {{ 'Rozlicz' | t }}</button>
     </mat-dialog-actions>
   `,
   styles: `
