@@ -22,16 +22,26 @@ export class Api {
     return this.http.get<User>(`${API}/user`).pipe(map(normalizeUser));
   }
 
-  updateUser(patch: { phone?: string; website?: string; activeProjectId?: number }): Observable<User> {
+  updateUser(patch: UserPatch): Observable<User> {
     return this.http.patch<User>(`${API}/user`, patch).pipe(map(normalizeUser));
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<unknown> {
+    return this.http.put(`${API}/user/password`, { currentPassword, newPassword });
+  }
+
+  deleteAccount(password: string): Observable<unknown> {
+    return this.http.post(`${API}/user/delete`, { password });
   }
 
   saveProject(project: Project): Observable<unknown> {
     return this.http.patch(`${API}/user/project/${project.id}`, project);
   }
 
-  addProject(): Observable<Project> {
-    return this.http.post<Project>(`${API}/user/project`, null).pipe(map(normalizeProject));
+  /** source = kopia/szablon; bez niego projekt domyślny. */
+  addProject(source?: Project): Observable<Project> {
+    const body = source ? { ...source, id: undefined } : null;
+    return this.http.post<Project>(`${API}/user/project`, body).pipe(map(normalizeProject));
   }
 
   removeProject(id: number): Observable<unknown> {
@@ -43,7 +53,17 @@ export class Api {
   }
 }
 
-const num = (v: unknown): number | null => {
+export interface UserPatch {
+  email?: string;
+  phone?: string;
+  website?: string;
+  activeProjectId?: number;
+  defaultKerf?: number;
+  defaultTrim?: number;
+  currency?: string;
+}
+
+export const num = (v: unknown): number | null => {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -70,6 +90,7 @@ export function normalizeProject(p: Project): Project {
           ? 'LEGACY'
           : 'FIRST_FIT',
       optionWasteTolerance: num(o.optionWasteTolerance) ?? 5,
+      optionMinOffcut: num(o.optionMinOffcut) ?? 0,
       optionStackResult: !!o.optionStackResult,
       optionSzrank: num(o.optionSzrank) ?? 0,
       optionPrice: !!o.optionPrice,

@@ -1,0 +1,132 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { CutResult, Project } from '../core/models';
+import { PrintService } from '../shared/print.service';
+import { cutPlan, pieceRows, stockRows, totals } from './summary';
+
+/** Zestawienia 1D (surowiec, odcinki, lista cięć) — w dialogu i na wydruku. */
+@Component({
+  selector: 'app-oned-details',
+  imports: [DatePipe, DecimalPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @let r = result();
+    <div class="details">
+      <header class="print-only">
+        <h1>{{ project().projectName }}</h1>
+        <p>Rozkrój 1D · {{ today | date: 'dd.MM.yyyy' }}</p>
+      </header>
+
+      <div class="tables">
+        <section>
+          <h3>Surowiec</h3>
+          <table class="tbl">
+            <thead><tr><th>Długość</th><th>Zużyte</th><th>Dostępne</th><th>Zostaje</th>@if (price()) { <th>Koszt</th> }</tr></thead>
+            <tbody>
+              @for (s of stock(); track s.length) {
+                <tr [class.muted]="s.used === 0">
+                  <td class="mono">{{ s.length | number: '1.0-2' }}</td>
+                  <td class="mono"><b>{{ s.used }}</b></td>
+                  <td class="mono">{{ s.available ?? '—' }}</td>
+                  <td class="mono">{{ s.available === null ? '—' : s.available - s.used }}</td>
+                  @if (price()) { <td class="mono">{{ (s.price ?? 0) * s.used | number: '1.2-2' }} {{ currency() }}</td> }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h3>Odcinki</h3>
+          <table class="tbl">
+            <thead><tr><th>Długość</th><th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
+            <tbody>
+              @for (p of pieces(); track p.length) {
+                <tr [class.warn]="p.missing > 0">
+                  <td class="mono">{{ p.length | number: '1.0-2' }}</td>
+                  <td class="mono">{{ p.ordered }}</td>
+                  <td class="mono"><b>{{ p.cut }}</b></td>
+                  <td class="mono">{{ p.missing || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <section>
+        <h3>Lista cięć <span class="dim">— każdy rozkrój raz, z liczbą powtórzeń</span></h3>
+        <table class="tbl">
+          <thead><tr><th>#</th><th>Pręt</th><th>Ile razy</th><th>Rozkrój</th><th>Resztka / pręt</th><th class="print-only">✓</th></tr></thead>
+          <tbody>
+            @for (row of plan(); track row.no) {
+              <tr>
+                <td class="mono dim">{{ row.no }}</td>
+                <td class="mono">{{ row.stockLength | number: '1.0-2' }}</td>
+                <td class="mono"><b>{{ row.times }}×</b></td>
+                <td class="mono">
+                  @for (l of row.layout; track l.length; let last = $last) {
+                    <span class="nowrap">{{ l.count }} × {{ l.length | number: '1.0-2' }}</span>@if (!last) { <span class="dim"> + </span> }
+                  }
+                </td>
+                <td class="mono">{{ row.offcut | number: '1.0-2' }}</td>
+                <td class="print-only box"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <p class="dim foot">
+        Materiał {{ t().material | number: '1.0-2' }} · odcinki {{ t().net | number: '1.0-2' }} · rzaz {{ t().kerfLoss | number: '1.0-2' }}
+        · resztki {{ t().offcuts | number: '1.0-2' }} · cięć {{ r.resultCutCount }}
+      </p>
+    </div>
+  `,
+  styleUrl: './details.scss',
+})
+export class OneDDetails {
+  readonly result = input.required<CutResult>();
+  readonly project = input.required<Project>();
+  readonly currency = input('zł');
+
+  protected readonly today = new Date();
+  protected readonly price = computed(() => this.project().cutOptions.optionPrice);
+  private readonly kerf = computed(() => this.project().cutOptions.optionSzrank ?? 0);
+  protected readonly stock = computed(() => stockRows(this.result(), this.project()));
+  protected readonly pieces = computed(() => pieceRows(this.result(), this.project()));
+  protected readonly plan = computed(() => cutPlan(this.result(), this.kerf()));
+  protected readonly t = computed(() => totals(this.result(), this.kerf(), this.project().cutOptions.optionMinOffcut));
+}
+
+export interface OneDDetailsData {
+  result: CutResult;
+  project: Project;
+  currency: string;
+}
+
+@Component({
+  selector: 'app-oned-details-dialog',
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, OneDDetails],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <h2 mat-dialog-title>Szczegóły i lista cięć</h2>
+    <mat-dialog-content>
+      <app-oned-details [result]="data.result" [project]="data.project" [currency]="data.currency" />
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close>Zamknij</button>
+      <button mat-flat-button type="button" (click)="print()"><mat-icon>print</mat-icon> Drukuj / PDF</button>
+    </mat-dialog-actions>
+  `,
+})
+export class OneDDetailsDialog {
+  protected readonly data = inject<OneDDetailsData>(MAT_DIALOG_DATA);
+  private readonly printer = inject(PrintService);
+
+  protected print(): void {
+    this.printer.print(OneDDetails, { result: this.data.result, project: this.data.project, currency: this.data.currency });
+  }
+}

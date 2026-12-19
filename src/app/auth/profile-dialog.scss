@@ -1,0 +1,48 @@
+.content {
+  min-width: min(440px, 85vw);
+}
+
+.user {
+  font-size: 0.9rem;
+  font-weight: 400;
+  margin-left: 0.5rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 1rem;
+
+  button {
+    align-self: flex-start;
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+  color: var(--oc-warn);
+}
+
+.msg {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+
+  &--ok {
+    background: rgba(34, 197, 94, 0.14);
+  }
+
+  &--err {
+    background: rgba(244, 63, 94, 0.14);
+    color: #f43f5e;
+  }
+}
+
+.danger {
+  color: #f43f5e !important;
+  border-color: #f43f5e !important;
+}

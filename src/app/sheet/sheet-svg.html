@@ -1,0 +1,75 @@
+@let l = layout();
+@if (!printMode()) {
+  <div class="info" aria-live="polite">
+    @if (hovered(); as h) {
+      <span class="dot" [style.background]="color(h.partIndex)"></span>
+      <b>{{ h.name || 'Formatka ' + (h.partIndex + 1) }}</b>
+      <span class="mono">{{ h.length | number: '1.0-1' }} × {{ h.width | number: '1.0-1' }}</span>
+      @if (h.rotated) { <span class="dim">· obrócona</span> }
+      @if (source(h)?.grain) { <span class="dim">· słój</span> }
+      @if (edgeLabel(h)) { <span class="dim">· {{ edgeLabel(h) }}</span> }
+      <span class="dim mono">· x {{ h.x | number: '1.0-1' }}, y {{ h.y | number: '1.0-1' }}</span>
+    } @else {
+      <span class="dim">Najedź na formatkę, żeby zobaczyć wymiary</span>
+    }
+  </div>
+}
+
+<svg class="svg" [attr.viewBox]="'0 0 ' + l.length + ' ' + l.width" preserveAspectRatio="xMidYMid meet"
+  role="img" [attr.aria-label]="'Płyta ' + l.length + ' × ' + l.width">
+  <defs>
+    <pattern [attr.id]="id + '-waste'" patternUnits="userSpaceOnUse" [attr.width]="stroke() * 14" [attr.height]="stroke() * 14"
+      patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" [attr.y2]="stroke() * 14" class="hatch" [attr.stroke-width]="stroke() * 3" />
+    </pattern>
+    <pattern [attr.id]="id + '-grain'" patternUnits="userSpaceOnUse" [attr.width]="stroke() * 40" [attr.height]="stroke() * 10">
+      <path [attr.d]="'M0 ' + stroke() * 5 + ' Q ' + stroke() * 10 + ' 0 ' + stroke() * 20 + ' ' + stroke() * 5 + ' T ' + stroke() * 40 + ' ' + stroke() * 5"
+        class="grain" fill="none" [attr.stroke-width]="stroke()" />
+    </pattern>
+    <pattern [attr.id]="id + '-grain-r'" patternUnits="userSpaceOnUse" [attr.width]="stroke() * 10" [attr.height]="stroke() * 40">
+      <path [attr.d]="'M' + stroke() * 5 + ' 0 Q 0 ' + stroke() * 10 + ' ' + stroke() * 5 + ' ' + stroke() * 20 + ' T ' + stroke() * 5 + ' ' + stroke() * 40"
+        class="grain" fill="none" [attr.stroke-width]="stroke()" />
+    </pattern>
+  </defs>
+
+  <rect class="sheet" x="0" y="0" [attr.width]="l.length" [attr.height]="l.width" [attr.stroke-width]="stroke() * 2" />
+  @if (l.trim > 0) {
+    <rect class="trim" [attr.x]="l.trim" [attr.y]="l.trim" [attr.width]="l.length - 2 * l.trim" [attr.height]="l.width - 2 * l.trim"
+      [attr.stroke-width]="stroke()" [attr.stroke-dasharray]="stroke() * 6 + ' ' + stroke() * 4" />
+  }
+
+  @for (o of l.offcuts; track $index) {
+    <rect class="offcut" [class.offcut--usable]="o.usable" [attr.x]="o.x" [attr.y]="o.y" [attr.width]="o.length" [attr.height]="o.width"
+      [attr.fill]="o.usable ? null : 'url(#' + id + '-waste)'" [attr.stroke-width]="stroke() * 1.5">
+      <title>{{ o.usable ? 'Resztka do wykorzystania' : 'Odpad' }}: {{ o.length | number: '1.0-0' }} × {{ o.width | number: '1.0-0' }}</title>
+    </rect>
+  }
+
+  @for (p of l.parts; track $index) {
+    <g class="part" [class.part--dim]="highlighted() !== null && highlighted() !== p.partIndex"
+      [class.part--hl]="highlighted() === p.partIndex" (mouseenter)="enter(p)" (mouseleave)="leave()" (click)="pick.emit(p.partIndex)">
+      <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width" [attr.fill]="color(p.partIndex)"
+        class="part__body" [attr.stroke-width]="stroke()" />
+      @if (source(p)?.grain) {
+        <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width"
+          [attr.fill]="'url(#' + id + (p.rotated ? '-grain-r' : '-grain') + ')'" class="part__grain" />
+      }
+      @for (e of edges(p); track $index) {
+        <line [attr.x1]="e.x1" [attr.y1]="e.y1" [attr.x2]="e.x2" [attr.y2]="e.y2" class="part__edge" [attr.stroke-width]="stroke() * 2.5" />
+      }
+      @if (showNumbers() && labelFits(p)) {
+        <text [attr.x]="p.x + p.length / 2" [attr.y]="p.y + p.width / 2" [attr.font-size]="fontSize()" class="part__label"
+          dominant-baseline="central" text-anchor="middle">{{ p.partIndex + 1 }}</text>
+      }
+      <title>{{ p.name || 'Formatka ' + (p.partIndex + 1) }}: {{ p.length | number: '1.0-1' }} × {{ p.width | number: '1.0-1' }}</title>
+    </g>
+  }
+
+  @if (showCuts() && l.cuts) {
+    @for (c of l.cuts; track c.order) {
+      <line [attr.x1]="c.x1" [attr.y1]="c.y1" [attr.x2]="c.x2" [attr.y2]="c.y2" class="cut" [attr.stroke-width]="stroke() * 1.5" />
+      <text [attr.x]="(c.x1 + c.x2) / 2" [attr.y]="(c.y1 + c.y2) / 2" [attr.font-size]="fontSize() * 0.7" class="cut__label"
+        dominant-baseline="central" text-anchor="middle">{{ c.order }}</text>
+    }
+  }
+</svg>

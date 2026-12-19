@@ -1,0 +1,323 @@
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { firstValueFrom } from 'rxjs';
+import { errorMessage } from '../core/api';
+import { AuthService } from '../core/auth.service';
+import { ProjectStore } from '../core/project.store';
+import { EXPORT_HEADER_2D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
+import { History } from '../shared/history';
+import { SaveRegistry } from '../shared/save-registry';
+import {
+  ANON_MAX_PARTS,
+  ANON_MAX_SHEETS,
+  MAX_SHEET_PROJECTS,
+  Options2D,
+  Part,
+  Sheet,
+  SheetProject,
+  defaultOptions,
+  defaultSheetProject,
+  emptyPart,
+} from './models';
+import { SheetApi, normalizeSheetProject, parseResult2D } from './sheet-api';
+
+const OFFLINE_KEY = 'onedcutter-offline-sheet-project';
+const SAVE_DEBOUNCE_MS = 3000;
+
+export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
+
+/**
+ * Stan edytowanego projektu 2D — ta sama zasada co ProjectStore (1D): jedyne źródło prawdy, zapis z debounce,
+ * flush przed każdą operacją przeładowującą dane z serwera, odpowiedź zapisu nie nadpisuje lokalnych zmian.
+ */
+@Injectable({ providedIn: 'root' })
+export class SheetStore {
+  private readonly api = inject(SheetApi);
+  private readonly auth = inject(AuthService);
+  private readonly snack = inject(MatSnackBar);
+  private readonly oneD = inject(ProjectStore);
+  private readonly history = new History<SheetProject>();
+
+  readonly project = signal<SheetProject>(defaultSheetProject());
+  readonly projects = signal<SheetProject[]>([]);
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly calculating = signal(false);
+  readonly saveState = signal<SaveState>('saved');
+  /** Podświetlona pozycja formatki (najechanie na podglądzie / liście). */
+  readonly highlighted = signal<number | null>(null);
+
+  readonly loggedIn = this.auth.isLoggedIn;
+  readonly results = computed(() => parseResult2D(this.project().projectResults));
+  readonly canAddSheet = computed(() => this.loggedIn() || this.project().sheets.length < ANON_MAX_SHEETS);
+  readonly canAddPart = computed(() => this.loggedIn() || this.project().parts.length < ANON_MAX_PARTS);
+  readonly canAddProject = computed(() => this.projects().length < MAX_SHEET_PROJECTS);
+  readonly validationError = computed(() => validate(this.project()));
+  readonly canUndo = this.history.canUndo;
+  readonly canRedo = this.history.canRedo;
+  readonly currency = this.oneD.currency;
+
+  private dirty = false;
+  private saveTimer?: ReturnType<typeof setTimeout>;
+  private inflight: Promise<void> = Promise.resolve();
+
+  constructor() {
+    effect(() => {
+      this.loggedIn();
+      untracked(() => void this.load());
+    });
+    inject(SaveRegistry).register(() => this.flush());
+    const flushNow = () => void this.flush();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
+    window.addEventListener('pagehide', flushNow);
+  }
+
+  // ---------- edycja ----------
+
+  rename(name: string): void {
+    this.update((p) => ({ ...p, projectName: name }));
+  }
+
+  addSheet(): void {
+    if (!this.canAddSheet()) return;
+    const last = this.project().sheets.at(-1);
+    this.update((p) => ({
+      ...p,
+      sheets: [...p.sheets, last ? { ...last, name: null } : { name: null, length: 2800, width: 2070, thickness: 18, material: null, quantity: 10, price: 0 }],
+    }));
+  }
+
+  updateSheet(i: number, patch: Partial<Sheet>): void {
+    this.update((p) => ({ ...p, sheets: p.sheets.map((s, k) => (k === i ? { ...s, ...patch } : s)) }));
+  }
+
+  removeSheet(i: number): void {
+    this.update((p) => ({ ...p, sheets: p.sheets.filter((_, k) => k !== i) }));
+  }
+
+  addPart(): void {
+    if (!this.canAddPart()) return;
+    const last = this.project().parts.at(-1);
+    this.update((p) => ({ ...p, parts: [...p.parts, last ? { ...emptyPart(), thickness: last.thickness, material: last.material } : emptyPart()] }));
+  }
+
+  updatePart(i: number, patch: Partial<Part>): void {
+    this.update((p) => ({ ...p, parts: p.parts.map((x, k) => (k === i ? { ...x, ...patch } : x)) }));
+  }
+
+  toggleEdge(i: number, edge: 'edgeL1' | 'edgeL2' | 'edgeW1' | 'edgeW2'): void {
+    this.update((p) => ({ ...p, parts: p.parts.map((x, k) => (k === i ? { ...x, [edge]: !x[edge] } : x)) }));
+  }
+
+  removePart(i: number): void {
+    this.update((p) => ({ ...p, parts: p.parts.filter((_, k) => k !== i) }));
+  }
+
+  duplicatePart(i: number): void {
+    if (!this.canAddPart()) return;
+    this.update((p) => ({ ...p, parts: [...p.parts.slice(0, i + 1), { ...p.parts[i] }, ...p.parts.slice(i + 1)] }));
+  }
+
+  updateOptions(patch: Partial<Options2D>): void {
+    this.update((p) => ({ ...p, options: { ...p.options, ...patch } }));
+  }
+
+  importParts(rows: ImportedRow[], replace: boolean): number {
+    const incoming: Part[] = rows.map((r) => ({
+      ...emptyPart(),
+      name: r.name,
+      length: r.length,
+      width: r.width,
+      thickness: r.thickness,
+      material: r.material,
+      quantity: r.quantity,
+      grain: r.grain,
+    }));
+    let added = 0;
+    this.update((p) => {
+      const base = replace ? [] : p.parts;
+      const room = this.loggedIn() ? incoming.length : Math.max(0, ANON_MAX_PARTS - base.length);
+      const take = incoming.slice(0, room);
+      added = take.length;
+      return { ...p, parts: [...base, ...take] };
+    });
+    if (added < incoming.length) this.toast(`Bez konta: wczytano ${added} z ${incoming.length} pozycji (limit ${ANON_MAX_PARTS}).`);
+    return added;
+  }
+
+  exportParts(): void {
+    const p = this.project();
+    const rows = p.parts.map((x) => [x.name, x.length, x.width, x.thickness, x.quantity, x.material, x.grain]);
+    downloadText(`formatki-${safeFileName(p.projectName)}.csv`, toCsv(EXPORT_HEADER_2D, rows));
+  }
+
+  undo(): void {
+    const prev = this.history.undo(this.project());
+    if (prev) this.update(() => prev, false);
+  }
+
+  redo(): void {
+    const next = this.history.redo(this.project());
+    if (next) this.update(() => next, false);
+  }
+
+  // ---------- liczenie ----------
+
+  async calculate(): Promise<void> {
+    const problem = this.validationError();
+    if (problem) {
+      this.toast(problem);
+      return;
+    }
+    this.calculating.set(true);
+    try {
+      const result = await firstValueFrom(this.api.calculate(this.project(), this.loggedIn()));
+      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }), false);
+    } catch (e) {
+      this.toast(errorMessage(e, 'Nie udało się policzyć rozkroju.'));
+    } finally {
+      this.calculating.set(false);
+    }
+  }
+
+  // ---------- projekty ----------
+
+  async switchTo(id: number): Promise<void> {
+    if (id === this.project().id) return;
+    await this.serverOp(async () => this.applyList(await firstValueFrom(this.api.activate(id))));
+  }
+
+  async addProject(source?: SheetProject): Promise<void> {
+    await this.serverOp(async () => {
+      await firstValueFrom(this.api.create(source));
+      this.applyList(await firstValueFrom(this.api.list()));
+    });
+  }
+
+  async duplicate(): Promise<void> {
+    const p = this.project();
+    await this.addProject({ ...p, projectName: `${p.projectName} (kopia)` });
+  }
+
+  async fromTemplate(template: SheetProject): Promise<void> {
+    const user = this.oneD.user();
+    const withDefaults: SheetProject = {
+      ...template,
+      options: { ...template.options, kerf: user?.defaultKerf ?? template.options.kerf, trim: user?.defaultTrim ?? template.options.trim },
+    };
+    if (this.loggedIn()) await this.addProject(withDefaults);
+    else this.update(() => ({ ...withDefaults, id: undefined }));
+  }
+
+  async removeProject(id: number): Promise<void> {
+    await this.serverOp(async () => {
+      await firstValueFrom(this.api.remove(id));
+      this.applyList(await firstValueFrom(this.api.list()));
+    });
+  }
+
+  flush(): Promise<void> {
+    clearTimeout(this.saveTimer);
+    if (!this.dirty || !this.loggedIn()) return this.inflight;
+    this.dirty = false;
+    const snapshot = this.project();
+    this.saveState.set('saving');
+    this.inflight = this.inflight
+      .then(() => firstValueFrom(this.api.save(snapshot)))
+      .then(() => {
+        if (!this.dirty) this.saveState.set('saved');
+        this.projects.update((list) => list.map((p) => (p.id === snapshot.id ? { ...snapshot } : p)));
+      })
+      .catch((e) => {
+        this.saveState.set('error');
+        this.toast(errorMessage(e, 'Nie udało się zapisać projektu.'));
+      });
+    return this.inflight;
+  }
+
+  // ---------- wewnętrzne ----------
+
+  private update(fn: (p: SheetProject) => SheetProject, record = true): void {
+    if (record) this.history.record(this.project());
+    this.project.update(fn);
+    if (!this.loggedIn()) {
+      try {
+        localStorage.setItem(OFFLINE_KEY, JSON.stringify(this.project()));
+      } catch {
+        // pełny localStorage (duży wynik) — projekt zostaje w pamięci
+      }
+      return;
+    }
+    this.dirty = true;
+    this.saveState.set('pending');
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => void this.flush(), SAVE_DEBOUNCE_MS);
+  }
+
+  private async load(): Promise<void> {
+    clearTimeout(this.saveTimer);
+    this.dirty = false;
+    this.saveState.set('saved');
+    this.loading.set(true);
+    this.history.reset();
+    try {
+      if (this.loggedIn()) {
+        this.applyList(await firstValueFrom(this.api.list()));
+      } else {
+        this.projects.set([]);
+        this.project.set(readOffline());
+      }
+    } catch (e) {
+      this.toast(errorMessage(e, 'Nie udało się wczytać projektu 2D.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private applyList(list: { activeProjectId: number; projects: SheetProject[] }): void {
+    const active = list.projects.find((p) => p.id === list.activeProjectId) ?? list.projects[0];
+    if (active?.id !== this.project().id) this.history.reset();
+    this.projects.set(list.projects);
+    if (active) this.project.set(active);
+  }
+
+  private async serverOp(op: () => Promise<void>): Promise<void> {
+    this.busy.set(true);
+    try {
+      await this.flush();
+      await op();
+    } catch (e) {
+      this.toast(errorMessage(e));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private toast(message: string): void {
+    this.snack.open(message, 'OK', { duration: 5000 });
+  }
+}
+
+function readOffline(): SheetProject {
+  try {
+    const stored = localStorage.getItem(OFFLINE_KEY);
+    if (stored) return { ...normalizeSheetProject(JSON.parse(stored)), id: undefined };
+  } catch {
+    // uszkodzony wpis
+  }
+  return { ...defaultSheetProject(), options: defaultOptions() };
+}
+
+export function validate(p: SheetProject): string | null {
+  if (p.sheets.length === 0) return 'Dodaj przynajmniej jedną płytę.';
+  if (p.parts.length === 0) return 'Dodaj przynajmniej jedną formatkę.';
+  const pos = (v: number | null) => v !== null && v > 0;
+  if (p.sheets.some((s) => !pos(s.length) || !pos(s.width))) return 'Wymiary płyt muszą być większe od zera.';
+  if (p.sheets.some((s) => s.quantity !== null && s.quantity < 0)) return 'Ilość płyt nie może być ujemna.';
+  if (p.parts.some((x) => !pos(x.length) || !pos(x.width))) return 'Wymiary formatek muszą być większe od zera.';
+  if (p.parts.some((x) => !pos(x.quantity) || !Number.isInteger(x.quantity))) return 'Ilość formatek musi być liczbą całkowitą > 0.';
+  const o = p.options;
+  if ((o.kerf ?? 0) < 0 || (o.kerf ?? 0) > 50) return 'Rzaz: 0–50 mm.';
+  if ((o.trim ?? 0) < 0 || (o.trim ?? 0) > 200) return 'Obrzeże: 0–200 mm.';
+  return null;
+}

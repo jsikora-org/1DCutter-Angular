@@ -1,0 +1,74 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<mat-dialog-content class="content">
+  <div class="source">
+    <label class="file">
+      <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" (change)="onFile($event)" />
+      <mat-icon>upload_file</mat-icon>
+      <span>{{ fileName() ?? 'Wybierz plik CSV / TXT' }}</span>
+    </label>
+    <span class="dim">albo wklej poniżej (np. kolumny skopiowane z Excela)</span>
+    @if (!data.text) {
+      <textarea rows="3" placeholder="nazwa;dlugosc;szerokosc;ilosc&#10;Bok;720;560;2" (input)="onPaste($event)"></textarea>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (rows().length > 0) {
+    <div class="opts">
+      <mat-slide-toggle [checked]="header()" (change)="setHeader($event.checked)">Pierwszy wiersz to nagłówek</mat-slide-toggle>
+      <mat-slide-toggle [checked]="replace()" (change)="replace.set($event.checked)">Zastąp obecną listę</mat-slide-toggle>
+    </div>
+
+    <div class="table-wrap">
+      <table class="preview">
+        <thead>
+          <tr>
+            @for (i of columnIndexes(); track i) {
+              <th>
+                <select [value]="mapping()[i] ?? ''" (change)="setColumn(i, $any($event.target).value)" [attr.aria-label]="'Kolumna ' + (i + 1)">
+                  <option value="">— pomiń —</option>
+                  @for (f of data.fields; track f.id) {
+                    <option [value]="f.id" [selected]="mapping()[i] === f.id">{{ f.label }}</option>
+                  }
+                </select>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of preview(); track $index; let first = $first) {
+            <tr [class.header-row]="first && header()">
+              @for (i of columnIndexes(); track i) {
+                <td>{{ r[i] }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="summary">
+      @if (missingRequired().length > 0) {
+        <span class="error">Wskaż kolumnę: {{ missingRequired().join(', ') }}</span>
+      } @else {
+        Do wczytania: <b>{{ result().rows.length }}</b> {{ result().rows.length === 1 ? 'pozycja' : 'pozycji' }}
+        @if (result().skipped.length > 0) {
+          <span class="dim">· pominięte wiersze:
+            @for (s of result().skipped.slice(0, 5); track s.line) { {{ s.line }} ({{ s.reason }}){{ $last ? '' : ', ' }} }
+            @if (result().skipped.length > 5) { … }
+          </span>
+        }
+      }
+    </p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Anuluj</button>
+  <button mat-flat-button type="button" (click)="confirm()"
+    [disabled]="rows().length === 0 || missingRequired().length > 0 || result().rows.length === 0">
+    <mat-icon>playlist_add</mat-icon> Wczytaj
+  </button>
+</mat-dialog-actions>

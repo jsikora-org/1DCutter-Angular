@@ -37,6 +37,48 @@
   }
 }
 
+.modes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--oc-field-bg);
+  border: 1px solid var(--oc-glass-border);
+}
+
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  color: var(--oc-text-dim);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &--active {
+    background: var(--oc-gradient-accent);
+    color: #fff;
+  }
+}
+
+.mode__sub {
+  font-weight: 400;
+  font-size: 0.75rem;
+  opacity: 0.85;
+
+  @media (max-width: 700px) {
+    display: none;
+  }
+}
+
 .topbar__actions {
   display: flex;
   align-items: center;

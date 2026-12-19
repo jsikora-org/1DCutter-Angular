@@ -1,0 +1,169 @@
+@let p = store.project();
+@let o = p.options;
+
+<app-editor-head [name]="p.projectName" [loggedIn]="store.loggedIn()" [saveState]="store.saveState()"
+  [busy]="store.busy()" [loading]="store.loading()" [calculating]="store.calculating()"
+  [canUndo]="store.canUndo()" [canRedo]="store.canRedo()" [projectsCount]="store.projects().length"
+  [templateNames]="templates" (rename)="store.rename($event)" (undo)="store.undo()" (redo)="store.redo()"
+  (projects)="openProjects()" (template)="applyTemplate($event)" (import)="openImport()" (export)="store.exportParts()"
+  (calculate)="store.calculate()" />
+
+@if (store.loading() || store.busy()) {
+  <mat-progress-bar mode="indeterminate" class="loading" />
+}
+
+<div class="layout">
+  <div class="inputs no-print">
+    <!-- PŁYTY -->
+    <section class="panel">
+      <h2 class="panel__title">
+        <mat-icon>layers</mat-icon> Płyty
+        <span class="spacer"></span>
+        <button mat-button type="button" class="small" (click)="toggleMaterials()"
+          matTooltip="Materiał i grubość — formatki trafiają tylko na pasujące płyty">
+          <mat-icon>{{ showMaterials() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> Materiały
+        </button>
+        <button mat-icon-button type="button" (click)="store.addSheet()" [disabled]="!store.canAddSheet()"
+          [matTooltip]="store.canAddSheet() ? 'Dodaj płytę' : 'Bez konta: maks. ' + anonMaxSheets + ' rodzaj płyty'">
+          <mat-icon>add</mat-icon>
+        </button>
+      </h2>
+      <div class="rows">
+        <div class="row row--sheet row--head dim" [class.row--mat]="showMaterials()" [class.row--price]="o.price">
+          <span>Nazwa</span><span>Dł.</span><span>Szer.</span><span>Szt.</span>
+          @if (showMaterials()) { <span>Materiał</span><span>Gr.</span> }
+          @if (o.price) { <span>Cena</span> }
+          <span></span>
+        </div>
+        @for (s of p.sheets; track $index; let i = $index) {
+          <div class="row row--sheet" [class.row--mat]="showMaterials()" [class.row--price]="o.price" [attr.data-row]="i"
+            (keydown.enter)="enter($event, i, p.sheets.length, 'sheet')">
+            <input class="cell" [value]="s.name ?? ''" (input)="store.updateSheet(i, { name: text($event) })" placeholder="Płyta" aria-label="Nazwa płyty" />
+            <input class="cell mono" inputmode="decimal" [ocNum]="s.length" (ocNumChange)="store.updateSheet(i, { length: $event })" aria-label="Długość płyty" />
+            <input class="cell mono" inputmode="decimal" [ocNum]="s.width" (ocNumChange)="store.updateSheet(i, { width: $event })" aria-label="Szerokość płyty" />
+            <input class="cell mono" inputmode="numeric" [ocNum]="s.quantity" (ocNumChange)="store.updateSheet(i, { quantity: $event })"
+              placeholder="∞" aria-label="Ilość płyt (puste = bez limitu)" matTooltip="Puste = bez limitu" />
+            @if (showMaterials()) {
+              <input class="cell" [value]="s.material ?? ''" (input)="store.updateSheet(i, { material: text($event) })" placeholder="dowolny" aria-label="Materiał płyty" />
+              <input class="cell mono" inputmode="decimal" [ocNum]="s.thickness" (ocNumChange)="store.updateSheet(i, { thickness: $event })" aria-label="Grubość płyty" />
+            }
+            @if (o.price) {
+              <input class="cell mono" inputmode="decimal" [ocNum]="s.price" (ocNumChange)="store.updateSheet(i, { price: $event })" aria-label="Cena płyty" />
+            }
+            <button mat-icon-button type="button" (click)="store.removeSheet(i)" aria-label="Usuń płytę" [disabled]="p.sheets.length === 1">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- FORMATKI -->
+    <section class="panel">
+      <h2 class="panel__title">
+        <mat-icon>dashboard</mat-icon> Formatki
+        <span class="dim count">{{ p.parts.length }} poz.</span>
+        <span class="spacer"></span>
+        <button mat-icon-button type="button" (click)="store.addPart()" [disabled]="!store.canAddPart()"
+          [matTooltip]="store.canAddPart() ? 'Dodaj formatkę (Enter w ostatnim wierszu)' : 'Bez konta: maks. ' + anonMaxParts + ' pozycji'">
+          <mat-icon>add</mat-icon>
+        </button>
+      </h2>
+      <div class="rows" (paste)="onPaste($event)">
+        <div class="row row--part row--head dim" [class.row--mat]="showMaterials()">
+          <span></span><span>Nazwa</span><span>Dł.</span><span>Szer.</span><span>Szt.</span>
+          @if (showMaterials()) { <span>Materiał</span><span>Gr.</span> }
+          <span title="Słój — bez obrotu">Słój</span><span>Okleina</span><span></span>
+        </div>
+        @for (x of p.parts; track $index; let i = $index) {
+          <div class="row row--part" [class.row--mat]="showMaterials()" [class.row--hl]="store.highlighted() === i" [attr.data-row]="i"
+            (keydown.enter)="enter($event, i, p.parts.length, 'part')" (mouseenter)="store.highlighted.set(i)" (mouseleave)="store.highlighted.set(null)">
+            <span class="swatch" [style.background]="color(i)">{{ i + 1 }}</span>
+            <input class="cell" [value]="x.name ?? ''" (input)="store.updatePart(i, { name: text($event) })" [placeholder]="'Formatka ' + (i + 1)" aria-label="Nazwa formatki" />
+            <input class="cell mono" inputmode="decimal" [ocNum]="x.length" (ocNumChange)="store.updatePart(i, { length: $event })" aria-label="Długość formatki" />
+            <input class="cell mono" inputmode="decimal" [ocNum]="x.width" (ocNumChange)="store.updatePart(i, { width: $event })" aria-label="Szerokość formatki" />
+            <input class="cell mono" inputmode="numeric" [ocNum]="x.quantity" (ocNumChange)="store.updatePart(i, { quantity: $event })" aria-label="Ilość" />
+            @if (showMaterials()) {
+              <input class="cell" [value]="x.material ?? ''" (input)="store.updatePart(i, { material: text($event) })" placeholder="dowolny" aria-label="Materiał formatki" />
+              <input class="cell mono" inputmode="decimal" [ocNum]="x.thickness" (ocNumChange)="store.updatePart(i, { thickness: $event })" aria-label="Grubość formatki" />
+            }
+            <button mat-icon-button type="button" class="grain" [class.grain--on]="x.grain" (click)="store.updatePart(i, { grain: !x.grain })"
+              [matTooltip]="x.grain ? 'Słój: kierunek zachowany (bez obrotu)' : 'Bez słoju: można obracać'" [attr.aria-pressed]="x.grain" aria-label="Słój">
+              <mat-icon>{{ x.grain ? 'texture' : 'crop_rotate' }}</mat-icon>
+            </button>
+            <app-edge-picker [part]="x" (toggle)="store.toggleEdge(i, $event)" />
+            <button mat-icon-button type="button" [matMenuTriggerFor]="rowMenu" aria-label="Więcej">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+            <mat-menu #rowMenu="matMenu">
+              <button mat-menu-item type="button" (click)="store.duplicatePart(i)" [disabled]="!store.canAddPart()"><mat-icon>content_copy</mat-icon> Duplikuj</button>
+              <button mat-menu-item type="button" (click)="store.removePart(i)" [disabled]="p.parts.length === 1"><mat-icon>delete_outline</mat-icon> Usuń</button>
+            </mat-menu>
+          </div>
+        }
+      </div>
+      <p class="dim tip"><mat-icon>tips_and_updates</mat-icon> Enter = następny wiersz · wklej kolumny z Excela (Ctrl+V) · długość = wzdłuż słoju</p>
+    </section>
+
+    <!-- USTAWIENIA -->
+    <section class="panel options">
+      <h2 class="panel__title"><mat-icon>tune</mat-icon> Ustawienia</h2>
+      <div class="grid2">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Rzaz piły [mm]</mat-label>
+          <input matInput inputmode="decimal" [ocNum]="o.kerf" (ocNumChange)="store.updateOptions({ kerf: $event })" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Obrzeże płyty [mm]</mat-label>
+          <input matInput inputmode="decimal" [ocNum]="o.trim" (ocNumChange)="store.updateOptions({ trim: $event })" />
+        </mat-form-field>
+      </div>
+
+      <mat-slide-toggle [checked]="o.guillotine" (change)="store.updateOptions({ guillotine: $event.checked })">
+        Cięcia gilotynowe (piła formatowa)
+      </mat-slide-toggle>
+      @if (o.guillotine) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Pierwsze cięcia</mat-label>
+          <mat-select [value]="o.firstCut" (valueChange)="store.updateOptions({ firstCut: $event })">
+            @for (f of firstCuts; track f.id) {
+              <mat-option [value]="f.id">{{ f.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else {
+        <p class="dim note">Układ swobodny jest gęstszy, ale nadaje się tylko do CNC — nie da się go wyciąć piłą formatową.</p>
+      }
+
+      <div class="grid2">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Grubość okleiny [mm]</mat-label>
+          <input matInput inputmode="decimal" [ocNum]="o.edgeThickness" (ocNumChange)="store.updateOptions({ edgeThickness: $event })" />
+        </mat-form-field>
+        <mat-slide-toggle [checked]="o.subtractEdge" (change)="store.updateOptions({ subtractEdge: $event.checked })"
+          matTooltip="Wymiar formatki = wymiar gotowy; do cięcia odejmujemy grubość okleiny">Odejmij okleinę</mat-slide-toggle>
+      </div>
+
+      <div class="grid2">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Min. resztka — długość</mat-label>
+          <input matInput inputmode="decimal" [ocNum]="o.minOffcutLength" (ocNumChange)="store.updateOptions({ minOffcutLength: $event })" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Min. resztka — szerokość</mat-label>
+          <input matInput inputmode="decimal" [ocNum]="o.minOffcutWidth" (ocNumChange)="store.updateOptions({ minOffcutWidth: $event })" />
+        </mat-form-field>
+      </div>
+
+      <mat-slide-toggle [checked]="o.price" (change)="store.updateOptions({ price: $event.checked })">Licz koszty (cena za płytę)</mat-slide-toggle>
+    </section>
+  </div>
+
+  <section class="panel results-panel">
+    <h2 class="panel__title"><mat-icon>bar_chart</mat-icon> Rozkrój</h2>
+    @if (store.calculating()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    <app-sheet-results />
+  </section>
+</div>

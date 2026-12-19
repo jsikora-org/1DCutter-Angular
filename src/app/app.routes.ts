@@ -1,8 +1,21 @@
 import { Routes } from '@angular/router';
 
+export const MODE_KEY = 'onedcutter-mode';
+
+/** `/` -> ostatnio używany tryb (1D albo 2D). */
+function lastMode(): string {
+  try {
+    return localStorage.getItem(MODE_KEY) === '2d' ? '2d' : '1d';
+  } catch {
+    return '1d';
+  }
+}
+
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./cutter/cutter-page').then((m) => m.CutterPage), title: '1D Cutting Optimizer' },
-  { path: 'login', loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage), title: 'Logowanie – 1D Cutter' },
-  { path: 'register', loadComponent: () => import('./auth/register-page').then((m) => m.RegisterPage), title: 'Rejestracja – 1D Cutter' },
+  { path: '', pathMatch: 'full', redirectTo: () => lastMode() },
+  { path: '1d', loadComponent: () => import('./cutter/cutter-page').then((m) => m.CutterPage), title: 'Rozkrój 1D – Cutting Optimizer' },
+  { path: '2d', loadComponent: () => import('./sheet/sheet-page').then((m) => m.SheetPage), title: 'Rozkrój 2D – Cutting Optimizer' },
+  { path: 'login', loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage), title: 'Logowanie – Cutting Optimizer' },
+  { path: 'register', loadComponent: () => import('./auth/register-page').then((m) => m.RegisterPage), title: 'Rejestracja – Cutting Optimizer' },
   { path: '**', redirectTo: '' },
 ];

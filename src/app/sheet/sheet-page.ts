@@ -1,0 +1,126 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { NumInput } from '../core/num-input';
+import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
+import { FIELDS_2D } from '../shared/csv';
+import { EditorHead } from '../shared/editor-head';
+import { ImportDialog, ImportDialogData, ImportDialogResult } from '../shared/import-dialog';
+import { enterToNextRow, tabularPaste } from '../shared/quick-entry';
+import { SHEET_TEMPLATES } from '../shared/templates';
+import { EdgePicker } from './edge-picker';
+import { ANON_MAX_PARTS, ANON_MAX_SHEETS, FirstCut, MAX_SHEET_PROJECTS, SheetProject, partColor } from './models';
+import { SheetResults } from './sheet-results';
+import { SheetStore } from './sheet.store';
+
+@Component({
+  selector: 'app-sheet-page',
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatMenuModule,
+    MatProgressBarModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+    MatTooltipModule,
+    NumInput,
+    EditorHead,
+    EdgePicker,
+    SheetResults,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './sheet-page.html',
+  styleUrl: './sheet-page.scss',
+  host: { '(document:keydown)': 'onKey($event)' },
+})
+export class SheetPage {
+  protected readonly store = inject(SheetStore);
+  private readonly dialog = inject(MatDialog);
+
+  protected readonly anonMaxSheets = ANON_MAX_SHEETS;
+  protected readonly anonMaxParts = ANON_MAX_PARTS;
+  protected readonly templates = SHEET_TEMPLATES.map((t) => ({ name: t.name, description: t.description }));
+  protected readonly firstCuts: { id: FirstCut; label: string }[] = [
+    { id: 'AUTO', label: 'Automatycznie (najlepszy wynik)' },
+    { id: 'LENGTH', label: 'Pasy wzdłuż długości płyty' },
+    { id: 'WIDTH', label: 'Pasy w poprzek płyty' },
+  ];
+
+  /** Kolumny materiał/grubość — widoczne, gdy któraś płyta/formatka je ma albo użytkownik je włączył. */
+  private readonly materialsToggle = signal(false);
+  protected readonly showMaterials = computed(() => {
+    const p = this.store.project();
+    return (
+      this.materialsToggle() ||
+      p.sheets.some((s) => s.material || s.thickness) ||
+      p.parts.some((x) => x.material || x.thickness)
+    );
+  });
+
+  protected color(i: number): string {
+    return partColor(i);
+  }
+
+  protected toggleMaterials(): void {
+    this.materialsToggle.update((v) => !v);
+  }
+
+  protected text(event: Event): string | null {
+    const v = (event.target as HTMLInputElement).value.trim();
+    return v === '' ? null : v;
+  }
+
+  protected openProjects(): void {
+    const data: ProjectsDialogData<SheetProject> = {
+      title: 'Projekty 2D',
+      max: MAX_SHEET_PROJECTS,
+      host: this.store,
+      templates: SHEET_TEMPLATES,
+    };
+    this.dialog.open(ProjectsDialog<SheetProject>, { width: '680px', maxWidth: '95vw', autoFocus: false, data });
+  }
+
+  protected applyTemplate(index: number): void {
+    void this.store.fromTemplate(SHEET_TEMPLATES[index].build());
+  }
+
+  protected openImport(text?: string): void {
+    const data: ImportDialogData = { title: 'Import formatek', fields: FIELDS_2D, text };
+    this.dialog
+      .open<ImportDialog, ImportDialogData, ImportDialogResult>(ImportDialog, { data, maxWidth: '95vw', autoFocus: false })
+      .afterClosed()
+      .subscribe((r) => r && this.store.importParts(r.rows, r.replace));
+  }
+
+  protected onPaste(event: ClipboardEvent): void {
+    const text = tabularPaste(event);
+    if (text) this.openImport(text);
+  }
+
+  protected enter(event: Event, row: number, rows: number, table: 'sheet' | 'part'): void {
+    enterToNextRow(event, row, rows, () => (table === 'sheet' ? this.store.addSheet() : this.store.addPart()));
+  }
+
+  protected onKey(e: KeyboardEvent): void {
+    const target = e.target as HTMLElement;
+    if (!(e.ctrlKey || e.metaKey) || target.closest('input, textarea, select, .cdk-overlay-container')) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      this.store.undo();
+    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      e.preventDefault();
+      this.store.redo();
+    }
+  }
+}

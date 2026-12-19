@@ -20,7 +20,7 @@
       </span>
     }
     <span class="spacer"></span>
-    <button mat-stroked-button type="button" class="no-print" (click)="print()"><mat-icon>print</mat-icon> Drukuj</button>
+    <button mat-stroked-button type="button" (click)="openDetails()"><mat-icon>list_alt</mat-icon> Szczegóły i lista cięć</button>
   </div>
 
   <!-- KAFELKI -->
@@ -40,6 +40,13 @@
       <span class="stat__value mono">{{ t.offcuts | number: '1.0-2' }}</span>
       <span class="stat__sub dim mono">{{ (t.offcuts / t.material) * 100 | number: '1.1-1' }}% materiału</span>
     </div>
+    @if (minOffcut() > 0) {
+      <div class="stat">
+        <span class="stat__label">Do wykorzystania</span>
+        <span class="stat__value mono">{{ t.usableCount }} szt.</span>
+        <span class="stat__sub dim mono">{{ t.usableOffcuts | number: '1.0-2' }} (≥ {{ minOffcut() | number: '1.0-2' }})</span>
+      </div>
+    }
     @if (t.kerfLoss > 0) {
       <div class="stat">
         <span class="stat__label">Na rzazie</span>
@@ -55,7 +62,7 @@
     @if (options().optionPrice) {
       <div class="stat">
         <span class="stat__label">Koszt surowca</span>
-        <span class="stat__value mono">{{ r.resultCostOveral | number: '1.2-2' }}</span>
+        <span class="stat__value mono">{{ r.resultCostOveral | number: '1.2-2' }} {{ currency() }}</span>
         <span class="stat__sub dim mono">{{ r.resultCostOveral / (t.net || 1) | number: '1.4-4' }} / jedn. odcinka</span>
       </div>
     }
@@ -89,68 +96,6 @@
     <div class="alert alert--ok"><mat-icon>check_circle</mat-icon> Wszystkie odcinki zmieściły się na surowcu.</div>
   }
 
-  <!-- TABELE -->
-  <div class="tables">
-    <section>
-      <h3 class="sub">Surowiec</h3>
-      <table class="tbl">
-        <thead>
-          <tr><th>Długość</th><th>Zużyte</th><th>Dostępne</th><th>Zostaje</th>@if (options().optionPrice) { <th>Koszt</th> }</tr>
-        </thead>
-        <tbody>
-          @for (s of stockRows(); track s.length) {
-            <tr [class.muted]="s.used === 0">
-              <td class="mono">{{ s.length | number: '1.0-2' }}</td>
-              <td class="mono"><b>{{ s.used }}</b></td>
-              <td class="mono">{{ s.available ?? '—' }}</td>
-              <td class="mono">{{ s.available === null ? '—' : s.available - s.used }}</td>
-              @if (options().optionPrice) { <td class="mono">{{ (s.price ?? 0) * s.used | number: '1.2-2' }}</td> }
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h3 class="sub">Odcinki</h3>
-      <table class="tbl">
-        <thead><tr><th>Długość</th><th>Zamówione</th><th>Wycięte</th><th>Brakuje</th></tr></thead>
-        <tbody>
-          @for (p of pieceRows(); track p.length) {
-            <tr [class.warn]="p.missing > 0">
-              <td class="mono">{{ p.length | number: '1.0-2' }}</td>
-              <td class="mono">{{ p.ordered }}</td>
-              <td class="mono"><b>{{ p.cut }}</b></td>
-              <td class="mono">{{ p.missing || '—' }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </section>
-  </div>
-
-  <section class="plan">
-    <h3 class="sub">Lista cięć <span class="dim">— każdy rozkrój raz, z liczbą powtórzeń</span></h3>
-    <table class="tbl">
-      <thead><tr><th>#</th><th>Pręt</th><th>Ile razy</th><th>Rozkrój</th><th>Resztka / pręt</th></tr></thead>
-      <tbody>
-        @for (row of cutPlan(); track row.no) {
-          <tr>
-            <td class="mono dim">{{ row.no }}</td>
-            <td class="mono">{{ row.stockLength | number: '1.0-2' }}</td>
-            <td class="mono"><b>{{ row.times }}×</b></td>
-            <td class="mono layout">
-              @for (l of row.layout; track l.length; let last = $last) {
-                <span class="layout__part">{{ l.count }} × {{ l.length | number: '1.0-2' }}</span>@if (!last) { <span class="dim"> + </span> }
-              }
-            </td>
-            <td class="mono">{{ row.offcut | number: '1.0-2' }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </section>
-
   <!-- WIZUALIZACJA -->
   <h3 class="sub">Rozkrój {{ grouped() ? '(zgrupowane identyczne pręty)' : '' }}</h3>
   <div class="bars">
@@ -168,8 +113,8 @@
             </div>
           }
           @if (bar.freeSpaceOnStock > 0) {
-            <div class="bar__waste" [style.width.%]="wastePercent(bar)"
-              [matTooltip]="'Resztka: ' + (bar.freeSpaceOnStock | number: '1.0-2')">
+            <div class="bar__waste" [class.bar__waste--usable]="isUsable(bar)" [style.width.%]="wastePercent(bar)"
+              [matTooltip]="'Resztka: ' + (bar.freeSpaceOnStock | number: '1.0-2') + (isUsable(bar) ? ' — do wykorzystania' : '')">
               <span>{{ bar.freeSpaceOnStock | number: '1.0-2' }}</span>
             </div>
           }

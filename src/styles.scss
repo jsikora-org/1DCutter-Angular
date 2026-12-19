@@ -97,18 +97,41 @@ body {
   color: #fff !important;
 }
 
-/* Wydruk listy cięć: tylko wyniki, jasne tło. */
-@media print {
-  .no-print,
-  .topbar,
-  app-footer {
-    display: none !important;
-  }
+/* Wydruk: PrintService renderuje wybrany widok do #print-root i dodaje body.printing —
+   wtedy drukujemy tylko jego. Bez tego (Ctrl+P na stronie) chowamy pasek, formularze i stopkę. */
+#print-root {
+  display: none;
+}
 
+@media print {
   html,
   body {
     background: #fff !important;
     color: #000 !important;
+  }
+
+  body.printing > *:not(#print-root) {
+    display: none !important;
+  }
+
+  body.printing #print-root {
+    display: block;
+    --oc-text: #000;
+    --oc-text-dim: #555;
+    --oc-glass-border: #ccc;
+    --oc-field-bg: transparent;
+    font-family: var(--oc-font-display);
+
+    h1 {
+      font-size: 16pt;
+      margin: 0 0 2mm;
+    }
+  }
+
+  .no-print,
+  .topbar,
+  app-footer {
+    display: none !important;
   }
 
   .panel {
@@ -118,7 +141,8 @@ body {
     padding: 0 !important;
   }
 
-  app-cutter-page .layout {
+  app-cutter-page .layout,
+  app-sheet-page .layout {
     display: block !important;
   }
 

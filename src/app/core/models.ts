@@ -18,21 +18,25 @@ export interface AlgorithmInfo {
   label: string;
   description: string;
   loggedOnly: boolean;
+  /** Niewidoczne na liście (zostają dla starych projektów). */
+  hidden?: boolean;
 }
 
 /** Musi się zgadzać z enumem Algorithm w backendzie. */
 export const ALGORITHMS: readonly AlgorithmInfo[] = [
   { id: 'FIRST_FIT', label: 'Szybki (First Fit)', description: 'Od najdłuższych, każdy odcinek na pierwszy pręt, na który wejdzie.', loggedOnly: false },
-  { id: 'BEST_FIT', label: 'Best Fit', description: 'Każdy odcinek tam, gdzie zostanie najmniej miejsca; dobiera długość surowca.', loggedOnly: false },
+  { id: 'BEST_FIT', label: 'Best Fit', description: 'Każdy odcinek tam, gdzie zostanie najmniej miejsca; dobiera długość surowca.', loggedOnly: false, hidden: true },
   { id: 'MIN_WASTE', label: 'Minimalny odpad', description: 'Optymalizacja (programowanie liniowe). Najmniej materiału, a przy cenach najniższy koszt.', loggedOnly: true },
   { id: 'MIN_PATTERNS', label: 'Najmniej rozkrojów', description: 'Mało różnych wzorów cięcia (mniej przestawiania), odpad blisko minimum.', loggedOnly: true },
-  { id: 'LEGACY', label: 'Historyczny (iteracyjny)', description: 'Pierwszy autorski algorytm: losowe zamiany kolejności + First Fit.', loggedOnly: true },
+  { id: 'LEGACY', label: 'Historyczny (iteracyjny)', description: 'Pierwszy autorski algorytm: losowe zamiany kolejności + First Fit.', loggedOnly: true, hidden: true },
 ];
 
 export interface CutOptions {
   algorithm: AlgorithmId;
   /** MIN_PATTERNS: dopuszczalny dodatkowy materiał względem minimum [%]. */
   optionWasteTolerance: number;
+  /** Resztki krótsze niż to = odpad, dłuższe = użyteczne (do magazynu). 0 = bez podziału. */
+  optionMinOffcut: number;
   optionStackResult: boolean;
   /** Szerokość rzazu (piły). */
   optionSzrank: number | null;
@@ -59,6 +63,9 @@ export interface User {
   email: string;
   phone: string | null;
   website: string | null;
+  defaultKerf: number | null;
+  defaultTrim: number | null;
+  currency: string | null;
   activeProjectId: number;
   activeProjectModel: Project;
   savedProjectModels: Project[];
@@ -109,8 +116,9 @@ export function defaultProject(): Project {
     ],
     stockList: [{ stockLength: 1000, stockPcs: 10, stockPrice: 0 }],
     cutOptions: {
-      algorithm: 'FIRST_FIT',
+      algorithm: 'MIN_WASTE',
       optionWasteTolerance: 5,
+      optionMinOffcut: 0,
       optionStackResult: false,
       optionSzrank: 0,
       optionPrice: false,

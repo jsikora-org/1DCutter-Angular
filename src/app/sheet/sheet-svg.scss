@@ -1,0 +1,110 @@
+:host {
+  display: block;
+}
+
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 1.6rem;
+  font-size: 0.85rem;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 70vh;
+}
+
+.sheet {
+  fill: rgba(212, 180, 131, 0.18);
+  stroke: var(--oc-text-dim);
+}
+
+.trim {
+  fill: none;
+  stroke: var(--oc-text-dim);
+  opacity: 0.6;
+}
+
+.hatch {
+  stroke: rgba(245, 158, 11, 0.45);
+}
+
+.offcut {
+  stroke: rgba(245, 158, 11, 0.4);
+
+  &--usable {
+    fill: rgba(34, 211, 238, 0.12);
+    stroke: var(--oc-accent-cyan);
+    stroke-dasharray: 8 6;
+  }
+}
+
+.part {
+  cursor: pointer;
+  transition: opacity 0.12s;
+
+  &--dim {
+    opacity: 0.35;
+  }
+
+  &--hl .part__body,
+  &:hover .part__body {
+    stroke: #fff;
+    stroke-width: 6;
+    filter: brightness(1.15);
+  }
+}
+
+.part__body {
+  stroke: rgba(11, 11, 20, 0.6);
+  fill-opacity: 0.85;
+}
+
+.part__grain {
+  pointer-events: none;
+}
+
+.grain {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+
+.part__edge {
+  stroke: rgba(11, 11, 20, 0.85);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.part__label {
+  fill: #fff;
+  font-family: var(--oc-font-mono);
+  font-weight: 600;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 3;
+}
+
+.cut {
+  stroke: #f43f5e;
+  pointer-events: none;
+}
+
+.cut__label {
+  fill: #f43f5e;
+  font-family: var(--oc-font-mono);
+  font-weight: 700;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 4;
+}

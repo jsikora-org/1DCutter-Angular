@@ -1,47 +1,89 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Signal, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MAX_PROJECTS, Project } from '../core/models';
-import { ProjectStore } from '../core/project.store';
+import { Template } from '../shared/templates';
+
+interface ProjectLike {
+  id?: number;
+  projectName: string;
+  projectModified?: string;
+}
+
+/** Wspólny interfejs ProjectStore (1D) i SheetStore (2D) dla dialogu projektów. */
+export interface ProjectsHost<T extends ProjectLike> {
+  projects: Signal<T[]>;
+  project: Signal<T>;
+  busy: Signal<boolean>;
+  canAddProject: Signal<boolean>;
+  switchTo(id: number): Promise<void>;
+  addProject(): Promise<void>;
+  duplicate(): Promise<void>;
+  fromTemplate(t: T): Promise<void>;
+  removeProject(id: number): Promise<void>;
+}
+
+export interface ProjectsDialogData<T extends ProjectLike> {
+  title: string;
+  max: number;
+  host: ProjectsHost<T>;
+  templates: Template<T>[];
+}
 
 @Component({
   selector: 'app-projects-dialog',
-  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatProgressBarModule, MatTooltipModule],
+  imports: [DatePipe, MatButtonModule, MatDialogModule, MatIconModule, MatMenuModule, MatProgressBarModule, MatTooltipModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h2 mat-dialog-title>Projekty <span class="dim count">{{ store.projects().length }} / {{ max }}</span></h2>
+    <h2 mat-dialog-title>{{ data.title }} <span class="dim count">{{ host.projects().length }} / {{ data.max }}</span></h2>
     <mat-dialog-content>
-      @if (store.busy()) {
+      @if (host.busy()) {
         <mat-progress-bar mode="indeterminate" />
       }
       <ul class="list">
-        @for (p of store.projects(); track p.id) {
-          @let active = p.id === store.project().id;
+        @for (p of host.projects(); track p.id) {
+          @let active = p.id === host.project().id;
           <li class="item" [class.item--active]="active">
-            <button type="button" class="item__main" (click)="open(p)" [disabled]="store.busy()">
+            <button type="button" class="item__main" (click)="open(p)" [disabled]="host.busy()">
               <span class="item__name">
-                @if (active) { <mat-icon>radio_button_checked</mat-icon> } @else { <mat-icon>radio_button_unchecked</mat-icon> }
-                {{ active ? store.project().projectName : p.projectName }}
+                <mat-icon>{{ active ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
+                {{ active ? host.project().projectName : p.projectName }}
               </span>
               <span class="dim item__date">zmieniony {{ p.projectModified | date: 'dd.MM.yyyy HH:mm' }}</span>
             </button>
             <button mat-icon-button type="button" (click)="remove(p)" aria-label="Usuń projekt"
-              [disabled]="store.busy() || store.projects().length === 1"
-              [matTooltip]="store.projects().length === 1 ? 'Ostatniego projektu nie można usunąć' : 'Usuń'">
+              [disabled]="host.busy() || host.projects().length === 1"
+              [matTooltip]="host.projects().length === 1 ? 'Ostatniego projektu nie można usunąć' : 'Usuń'">
               <mat-icon>delete_outline</mat-icon>
             </button>
           </li>
         }
       </ul>
+      @if (!host.canAddProject()) {
+        <p class="dim limit">Osiągnięto limit {{ data.max }} projektów — usuń któryś, żeby dodać nowy.</p>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" mat-dialog-close>Zamknij</button>
-      <button mat-flat-button type="button" (click)="add()" [disabled]="store.busy() || !store.canAddProject()">
-        <mat-icon>add</mat-icon> Nowy projekt
+      <button mat-stroked-button type="button" (click)="duplicate()" [disabled]="host.busy() || !host.canAddProject()">
+        <mat-icon>content_copy</mat-icon> Duplikuj bieżący
+      </button>
+      <button mat-stroked-button type="button" [matMenuTriggerFor]="tpl" [disabled]="host.busy() || !host.canAddProject()">
+        <mat-icon>auto_awesome</mat-icon> Z szablonu
+      </button>
+      <mat-menu #tpl="matMenu">
+        @for (t of data.templates; track t.name) {
+          <button mat-menu-item type="button" (click)="template(t)">
+            <span class="tpl"><b>{{ t.name }}</b><span class="dim">{{ t.description }}</span></span>
+          </button>
+        }
+      </mat-menu>
+      <button mat-flat-button type="button" (click)="add()" [disabled]="host.busy() || !host.canAddProject()">
+        <mat-icon>add</mat-icon> Nowy
       </button>
     </mat-dialog-actions>
   `,
@@ -58,25 +100,38 @@ import { ProjectStore } from '../core/project.store';
     .item__name { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; }
     .item__name mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--oc-accent-cyan); }
     .item__date { font-size: 0.8rem; padding-left: 1.6rem; }
+    .limit { font-size: 0.85rem; margin: 0.75rem 0 0; }
+    .tpl { display: flex; flex-direction: column; line-height: 1.25; }
+    .tpl .dim { font-size: 0.8rem; }
   `,
 })
-export class ProjectsDialog {
-  protected readonly store = inject(ProjectStore);
-  private readonly ref = inject(MatDialogRef<ProjectsDialog>);
-  protected readonly max = MAX_PROJECTS;
+export class ProjectsDialog<T extends ProjectLike> {
+  protected readonly data = inject<ProjectsDialogData<T>>(MAT_DIALOG_DATA);
+  protected readonly host = this.data.host;
+  private readonly ref = inject(MatDialogRef<ProjectsDialog<T>>);
 
-  protected async open(p: Project): Promise<void> {
-    await this.store.switchTo(p.id!);
+  protected async open(p: T): Promise<void> {
+    await this.host.switchTo(p.id!);
     this.ref.close();
   }
 
   protected async add(): Promise<void> {
-    await this.store.addProject();
+    await this.host.addProject();
     this.ref.close();
   }
 
-  protected async remove(p: Project): Promise<void> {
+  protected async duplicate(): Promise<void> {
+    await this.host.duplicate();
+    this.ref.close();
+  }
+
+  protected async template(t: Template<T>): Promise<void> {
+    await this.host.fromTemplate(t.build());
+    this.ref.close();
+  }
+
+  protected async remove(p: T): Promise<void> {
     if (!confirm(`Usunąć projekt „${p.projectName}”?`)) return;
-    await this.store.removeProject(p.id!);
+    await this.host.removeProject(p.id!);
   }
 }

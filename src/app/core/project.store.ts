@@ -15,6 +15,9 @@ import {
   defaultProject,
 } from './models';
 import { parseResults } from './results';
+import { History } from '../shared/history';
+import { SaveRegistry } from '../shared/save-registry';
+import { EXPORT_HEADER_1D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
 
 const OFFLINE_KEY = 'onedcutter-offline-project';
 const SAVE_DEBOUNCE_MS = 3000;
@@ -37,6 +40,7 @@ export class ProjectStore {
   private readonly api = inject(Api);
   private readonly auth = inject(AuthService);
   private readonly snack = inject(MatSnackBar);
+  private readonly history = new History<Project>();
 
   readonly project = signal<Project>(defaultProject());
   readonly user = signal<User | null>(null);
@@ -53,6 +57,9 @@ export class ProjectStore {
   readonly canAddProject = computed(() => this.projects().length < MAX_PROJECTS);
   /** Pierwszy problem z danymi wejściowymi albo null. */
   readonly validationError = computed(() => validate(this.project()));
+  readonly canUndo = this.history.canUndo;
+  readonly canRedo = this.history.canRedo;
+  readonly currency = computed(() => this.user()?.currency ?? 'zł');
 
   private dirty = false;
   private saveTimer?: ReturnType<typeof setTimeout>;
@@ -64,6 +71,7 @@ export class ProjectStore {
       this.loggedIn();
       untracked(() => void this.load());
     });
+    inject(SaveRegistry).register(() => this.flush());
     // Dłuższy debounce = większe okno na niezapisane zmiany; przy zamknięciu/ukryciu karty zapisujemy od razu.
     const flushNow = () => void this.flush();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
@@ -108,6 +116,37 @@ export class ProjectStore {
     this.update((p) => ({ ...p, cutOptions: { ...p.cutOptions, ...patch, ...compat } }));
   }
 
+  /** Import odcinków (CSV/wklejka). Bez konta obcinamy do limitu. */
+  importCuts(rows: ImportedRow[], replace: boolean): number {
+    const incoming = rows.map((r) => ({ cutLength: r.length, cutPcs: r.quantity }));
+    let added = 0;
+    this.update((p) => {
+      const base = replace ? [] : p.cutList;
+      const room = this.loggedIn() ? incoming.length : Math.max(0, ANON_MAX_CUTS - base.length);
+      const take = incoming.slice(0, room);
+      added = take.length;
+      return { ...p, cutList: [...base, ...take] };
+    });
+    if (added < incoming.length) this.toast(`Bez konta: wczytano ${added} z ${incoming.length} pozycji (limit ${ANON_MAX_CUTS}).`);
+    return added;
+  }
+
+  exportCuts(): void {
+    const p = this.project();
+    const csv = toCsv(EXPORT_HEADER_1D, p.cutList.map((c) => [null, c.cutLength, c.cutPcs]));
+    downloadText(`odcinki-${safeFileName(p.projectName)}.csv`, csv);
+  }
+
+  undo(): void {
+    const prev = this.history.undo(this.project());
+    if (prev) this.update(() => prev, false);
+  }
+
+  redo(): void {
+    const next = this.history.redo(this.project());
+    if (next) this.update(() => next, false);
+  }
+
   // ---------- liczenie ----------
 
   async calculate(): Promise<void> {
@@ -119,7 +158,7 @@ export class ProjectStore {
     this.calculating.set(true);
     try {
       const result = await firstValueFrom(this.api.calculate(this.project(), this.loggedIn()));
-      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }));
+      this.update((p) => ({ ...p, projectResults: JSON.stringify(result) }), false);
     } catch (e) {
       this.toast(errorMessage(e, 'Nie udało się policzyć rozkroju.'));
     } finally {
@@ -134,11 +173,26 @@ export class ProjectStore {
     await this.serverOp(async () => this.applyUser(await firstValueFrom(this.api.updateUser({ activeProjectId: projectId }))));
   }
 
-  async addProject(): Promise<void> {
+  /** source: kopia bieżącego albo szablon; bez — projekt domyślny. */
+  async addProject(source?: Project): Promise<void> {
     await this.serverOp(async () => {
-      await firstValueFrom(this.api.addProject());
+      await firstValueFrom(this.api.addProject(source));
       this.applyUser(await firstValueFrom(this.api.me()));
     });
+  }
+
+  async duplicate(): Promise<void> {
+    const p = this.project();
+    await this.addProject({ ...p, projectName: `${p.projectName} (kopia)` });
+  }
+
+  /** Bez konta szablon po prostu zastępuje projekt w przeglądarce. */
+  async fromTemplate(template: Project): Promise<void> {
+    if (this.loggedIn()) {
+      await this.addProject(template);
+    } else {
+      this.update(() => ({ ...template, id: undefined }));
+    }
   }
 
   async removeProject(projectId: number): Promise<void> {
@@ -181,7 +235,8 @@ export class ProjectStore {
 
   // ---------- wewnętrzne ----------
 
-  private update(fn: (p: Project) => Project): void {
+  private update(fn: (p: Project) => Project, record = true): void {
+    if (record) this.history.record(this.project());
     this.project.update(fn);
     if (!this.loggedIn()) {
       localStorage.setItem(OFFLINE_KEY, JSON.stringify(this.project()));
@@ -205,6 +260,7 @@ export class ProjectStore {
         this.user.set(null);
         this.projects.set([]);
         this.project.set(readOffline());
+        this.history.reset();
       }
     } catch (e) {
       // 401 obsługuje interceptor (wylogowanie -> ponowne load() w trybie anonimowym)
@@ -215,6 +271,7 @@ export class ProjectStore {
   }
 
   private applyUser(u: User): void {
+    if (u.activeProjectModel.id !== this.project().id) this.history.reset();
     this.user.set(u);
     this.projects.set(u.savedProjectModels);
     this.project.set(u.activeProjectModel);

@@ -2,8 +2,17 @@
   <header class="topbar">
     <a class="brand" routerLink="/">
       <mat-icon>straighten</mat-icon>
-      <span>1D Cutting Optimizer</span>
+      <span>Cutting Optimizer</span>
     </a>
+
+    <nav class="modes" aria-label="Tryb rozkroju">
+      <a class="mode" routerLink="/1d" routerLinkActive="mode--active" ariaCurrentWhenActive="page">
+        <mat-icon>horizontal_rule</mat-icon> 1D <span class="mode__sub">pręty, listwy</span>
+      </a>
+      <a class="mode" routerLink="/2d" routerLinkActive="mode--active" ariaCurrentWhenActive="page">
+        <mat-icon>grid_view</mat-icon> 2D <span class="mode__sub">płyty, formatki</span>
+      </a>
+    </nav>
 
     <div class="topbar__actions">
       <button mat-icon-button type="button" (click)="theme.toggle()"

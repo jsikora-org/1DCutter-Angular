@@ -1,0 +1,160 @@
+:host {
+  display: block;
+}
+
+.loading {
+  margin: -0.5rem 0 0.5rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(440px, 600px) 1fr;
+  gap: 1rem;
+  align-items: start;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.count {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.row {
+  display: grid;
+  gap: 0.35rem;
+  align-items: center;
+  border-radius: 10px;
+
+  &--head {
+    font-size: 0.75rem;
+  }
+
+  &--hl {
+    background: var(--oc-field-bg);
+    box-shadow: 0 0 0 1px var(--oc-accent-cyan);
+  }
+}
+
+/* nazwa | dł | szer | szt | [mat | gr] | [cena] | usuń */
+.row--sheet {
+  grid-template-columns: 1.4fr 1fr 1fr 0.7fr 40px;
+
+  &.row--price {
+    grid-template-columns: 1.4fr 1fr 1fr 0.7fr 0.9fr 40px;
+  }
+
+  &.row--mat {
+    grid-template-columns: 1.2fr 1fr 1fr 0.7fr 1fr 0.6fr 40px;
+  }
+
+  &.row--mat.row--price {
+    grid-template-columns: 1.2fr 1fr 1fr 0.7fr 1fr 0.6fr 0.9fr 40px;
+  }
+}
+
+/* nr | nazwa | dł | szer | szt | [mat | gr] | słój | okleina | menu */
+.row--part {
+  grid-template-columns: 26px 1.5fr 1fr 1fr 0.65fr 36px 46px 36px;
+
+  &.row--mat {
+    grid-template-columns: 26px 1.2fr 0.9fr 0.9fr 0.6fr 0.9fr 0.55fr 36px 46px 36px;
+  }
+}
+
+.cell {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.4rem 0.5rem;
+  border-radius: 9px;
+  border: 1px solid var(--oc-glass-border);
+  background: var(--oc-field-bg);
+  color: var(--oc-text);
+  font-size: 0.9rem;
+
+  &:focus {
+    outline: 2px solid var(--oc-accent-cyan);
+    outline-offset: -1px;
+  }
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--oc-font-mono);
+}
+
+.grain {
+  opacity: 0.55;
+
+  &--on {
+    opacity: 1;
+    color: var(--oc-accent-cyan);
+  }
+}
+
+.tip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  margin: 0.6rem 0 0;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.note {
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.results-panel {
+  min-height: 300px;
+}
