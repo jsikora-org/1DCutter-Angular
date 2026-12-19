@@ -14,6 +14,8 @@ import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_2D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
+import { ShareDialog, ShareDialogData } from '../share/share-dialog';
+import { QuoteDialog, QuoteDialogData } from '../quote/quote-dialog';
 import { HistoryDialog, HistoryDialogData } from '../shared/history-dialog';
 import { InventoryDialog } from '../inventory/inventory-dialog';
 import { InventoryStore } from '../inventory/inventory.store';
@@ -121,6 +123,40 @@ export class SheetPage {
       done: () => this.store.markSettled(),
     };
     this.dialog.open(SettleDialog, { data, maxWidth: '95vw', autoFocus: false });
+  }
+
+  protected openQuote(): void {
+    const r = this.store.results();
+    if (!r) return;
+    const offcuts = new Set((r.inventoryUsage ?? []).length ? r.stock.slice(0, r.stock.length - this.store.project().sheets.length).map((s) => s.stockIndex) : []);
+    const data: QuoteDialogData = {
+      projectName: this.store.project().projectName,
+      source: {
+        mode: '2D',
+        material: r.stock
+          .filter((s) => s.used > 0)
+          .map((s) => ({
+            name: `${offcuts.has(s.stockIndex) ? 'Resztka' : s.name || 'Płyta'} ${this.units.format(s.length, true)} × ${this.units.format(s.width)}`,
+            qty: s.used,
+            unit: 'szt.',
+            price: offcuts.has(s.stockIndex) ? 0 : s.used ? Math.round((s.cost / s.used) * 100) / 100 : 0,
+          })),
+        edgeMeters: r.summary.edgeBanding / 1000,
+        cutMeters: r.summary.cutLength / 1000,
+        cuts: r.summary.cuts,
+      },
+    };
+    this.dialog.open(QuoteDialog, { data, maxWidth: '96vw', autoFocus: false });
+  }
+
+  protected openShare(): void {
+    const data: ShareDialogData = {
+      projectName: this.store.project().projectName,
+      token: () => this.store.project().shareToken ?? null,
+      create: () => this.store.share(),
+      revoke: () => this.store.unshare(),
+    };
+    this.dialog.open(ShareDialog, { data, maxWidth: '95vw', autoFocus: false });
   }
 
   protected openHistory(): void {

@@ -15,6 +15,9 @@ import { UnitService } from '../core/units';
 import { ProjectsDialog, ProjectsDialogData } from '../projects/projects-dialog';
 import { FIELDS_1D } from '../shared/csv';
 import { EditorHead } from '../shared/editor-head';
+import { ShareDialog, ShareDialogData } from '../share/share-dialog';
+import { QuoteDialog, QuoteDialogData } from '../quote/quote-dialog';
+import { stockRows } from './summary';
 import { HistoryDialog, HistoryDialogData } from '../shared/history-dialog';
 import { InventoryDialog } from '../inventory/inventory-dialog';
 import { InventoryStore } from '../inventory/inventory.store';
@@ -91,6 +94,35 @@ export class CutterPage {
       done: () => this.store.markSettled(),
     };
     this.dialog.open(SettleDialog, { data, maxWidth: '95vw', autoFocus: false });
+  }
+
+  protected openQuote(): void {
+    const r = this.store.results();
+    if (!r) return;
+    const p = this.store.project();
+    const data: QuoteDialogData = {
+      projectName: p.projectName,
+      source: {
+        mode: '1D',
+        material: stockRows(r, p)
+          .filter((s) => s.used > 0)
+          .map((s) => ({ name: `Pręt ${this.units.format(s.length)}`, qty: s.used, unit: 'szt.', price: s.price ?? 0 })),
+        edgeMeters: 0,
+        cutMeters: 0,
+        cuts: r.resultCutCount,
+      },
+    };
+    this.dialog.open(QuoteDialog, { data, maxWidth: '96vw', autoFocus: false });
+  }
+
+  protected openShare(): void {
+    const data: ShareDialogData = {
+      projectName: this.store.project().projectName,
+      token: () => this.store.project().shareToken ?? null,
+      create: () => this.store.share(),
+      revoke: () => this.store.unshare(),
+    };
+    this.dialog.open(ShareDialog, { data, maxWidth: '95vw', autoFocus: false });
   }
 
   protected openHistory(): void {

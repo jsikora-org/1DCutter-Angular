@@ -190,6 +190,34 @@ export class ProjectStore {
     if (r) this.update((p) => ({ ...p, projectResults: JSON.stringify({ ...r, inventorySettled: true }) }), false);
   }
 
+  /** Link tylko do odczytu (zalogowany, zapisany projekt). */
+  async share(): Promise<string | null> {
+    const id = this.project().id;
+    if (!id) return null;
+    try {
+      await this.flush();
+      const token = await firstValueFrom(this.api.share(id));
+      this.project.update((p) => ({ ...p, shareToken: token }));
+      return token;
+    } catch (e) {
+      this.toast(errorMessage(e, 'Nie udało się utworzyć linku.'));
+      return null;
+    }
+  }
+
+  async unshare(): Promise<boolean> {
+    const id = this.project().id;
+    if (!id) return false;
+    try {
+      await firstValueFrom(this.api.unshare(id));
+      this.project.update((p) => ({ ...p, shareToken: null }));
+      return true;
+    } catch (e) {
+      this.toast(errorMessage(e, 'Nie udało się wyłączyć linku.'));
+      return false;
+    }
+  }
+
   undo(): void {
     const prev = this.undoStack.undo(this.project());
     if (prev) this.update(() => prev, false);

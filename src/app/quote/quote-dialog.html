@@ -1,0 +1,66 @@
+<h2 mat-dialog-title>Wycena dla klienta <span class="dim small">nr {{ number }}</span></h2>
+<mat-dialog-content class="content">
+  <div class="grid">
+    <section>
+      <h3>Twoja firma</h3>
+      <input class="field" placeholder="Nazwa firmy" [(ngModel)]="companyName" name="companyName" />
+      <textarea class="field" rows="3" placeholder="Adres, NIP, telefon…" [(ngModel)]="companyDetails" name="companyDetails"></textarea>
+      <label class="logo">
+        <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" (change)="onLogo($event)" />
+        @if (logo(); as l) { <img [src]="l" alt="Logo" /> } @else { <mat-icon>image</mat-icon> }
+        <span>{{ logo() ? 'Zmień logo' : 'Dodaj logo (maks. 400 kB)' }}</span>
+      </label>
+      @if (logo()) { <button mat-button type="button" class="small" (click)="logo.set(null)">Usuń logo</button> }
+    </section>
+    <section>
+      <h3>Klient</h3>
+      <textarea class="field" rows="4" placeholder="Imię i nazwisko / firma, adres…" [(ngModel)]="client" name="client"></textarea>
+      <h3>Stawki</h3>
+      <div class="rates">
+        @if (data.source.mode === '2D') {
+          <label>Okleina [{{ currency() }}/mb]<input class="field mono" inputmode="decimal" [value]="s().edgePricePerM" (change)="setRate('edgePricePerM', val($event))" /></label>
+          <label>Cięcie [{{ currency() }}/mb]<input class="field mono" inputmode="decimal" [value]="s().cutPricePerM" (change)="setRate('cutPricePerM', val($event))" /></label>
+        } @else {
+          <label>Cięcie [{{ currency() }}/szt.]<input class="field mono" inputmode="decimal" [value]="s().cutPricePerCut" (change)="setRate('cutPricePerCut', val($event))" /></label>
+        }
+        <label>Marża [%]<input class="field mono" inputmode="decimal" [value]="s().marginPct" (change)="setRate('marginPct', val($event))" /></label>
+        <label>VAT [%]<input class="field mono" inputmode="decimal" [value]="s().vatPct" (change)="setRate('vatPct', val($event))" /></label>
+        <label>Ważność [dni]<input class="field mono" inputmode="numeric" [value]="s().validityDays" (change)="setRate('validityDays', val($event))" /></label>
+      </div>
+    </section>
+  </div>
+
+  <h3>Pozycje <span class="dim small">— materiał z cen surowca/płyt; ceny można zmienić</span></h3>
+  <div class="lines">
+    <div class="line line--head dim"><span>Pozycja</span><span>Ilość</span><span>j.m.</span><span>Cena netto</span><span>Wartość</span><span></span></div>
+    @for (l of lines(); track $index; let i = $index) {
+      <div class="line">
+        <input class="field" [value]="l.name" (change)="updateLine(i, 'name', val($event))" aria-label="Nazwa pozycji" />
+        <input class="field mono" inputmode="decimal" [value]="l.qty" (change)="updateLine(i, 'qty', val($event))" aria-label="Ilość" />
+        <input class="field" [value]="l.unit" (change)="updateLine(i, 'unit', val($event))" aria-label="Jednostka" />
+        <input class="field mono" inputmode="decimal" [value]="l.price" (change)="updateLine(i, 'price', val($event))" aria-label="Cena netto" />
+        <span class="mono r">{{ l.qty * l.price | number: '1.2-2' }}</span>
+        <button mat-icon-button type="button" (click)="removeLine(i)" aria-label="Usuń pozycję"><mat-icon>close</mat-icon></button>
+      </div>
+    }
+    <button mat-button type="button" class="add" (click)="addLine()"><mat-icon>add</mat-icon> Dodaj pozycję (robocizna, okucia, transport…)</button>
+  </div>
+
+  <div class="totals mono">
+    <span>Suma pozycji</span><b>{{ result().subtotal | number: '1.2-2' }} {{ currency() }}</b>
+    <span>Marża {{ s().marginPct }}%</span><b>{{ result().margin | number: '1.2-2' }} {{ currency() }}</b>
+    <span>Netto</span><b>{{ result().net | number: '1.2-2' }} {{ currency() }}</b>
+    <span>VAT {{ s().vatPct }}%</span><b>{{ result().vat | number: '1.2-2' }} {{ currency() }}</b>
+    <span class="gross">Brutto</span><b class="gross">{{ result().gross | number: '1.2-2' }} {{ currency() }}</b>
+  </div>
+
+  <textarea class="field notes" rows="2" placeholder="Uwagi na wycenie (termin, warunki…)" [value]="s().notes" (change)="setNotes(val($event))"></textarea>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="saveDefaults()" [disabled]="pending()"
+    matTooltip="Stawki, własne pozycje i dane firmy zostaną podpowiedziane przy kolejnej wycenie">
+    <mat-icon>save</mat-icon> Zapisz jako domyślne
+  </button>
+  <button mat-button type="button" mat-dialog-close>Zamknij</button>
+  <button mat-flat-button type="button" (click)="print()"><mat-icon>print</mat-icon> Drukuj / PDF</button>
+</mat-dialog-actions>

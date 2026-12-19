@@ -1,0 +1,58 @@
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (error()) {
+  <section class="panel center">
+    <mat-icon class="big">link_off</mat-icon>
+    <p>{{ error() }}</p>
+    <a mat-flat-button routerLink="/">Przejdź do aplikacji</a>
+  </section>
+} @else {
+  <section class="panel head">
+    <div>
+      <span class="dim badge"><mat-icon>visibility</mat-icon> Podgląd tylko do odczytu</span>
+      <h1>{{ oneD()?.projectName ?? twoD()?.projectName }}</h1>
+      @if (oneD()?.projectModified ?? twoD()?.projectModified; as m) { <span class="dim">zmieniony {{ m | date: 'dd.MM.yyyy HH:mm' }}</span> }
+    </div>
+    <a mat-stroked-button routerLink="/"><mat-icon>open_in_new</mat-icon> Otwórz Cutting Optimizer</a>
+  </section>
+
+  @if (oneD(); as p) {
+    <section class="panel inputs">
+      <h2 class="panel__title"><mat-icon>inventory_2</mat-icon> Surowiec i odcinki</h2>
+      <div class="cols">
+        <ul>@for (s of p.stockList; track $index) { <li class="mono">{{ s.stockPcs }} × {{ s.stockLength | len }}</li> }</ul>
+        <ul>@for (c of p.cutList; track $index) { <li class="mono">{{ c.cutPcs }} × {{ c.cutLength | len }}</li> }</ul>
+      </div>
+    </section>
+    <section class="panel">
+      <app-results-view [result]="result1D()" [project]="p" />
+    </section>
+  }
+
+  @if (twoD(); as p) {
+    <section class="panel inputs">
+      <h2 class="panel__title"><mat-icon>dashboard</mat-icon> Płyty i formatki</h2>
+      <div class="cols">
+        <ul>@for (s of p.sheets; track $index) { <li class="mono">{{ s.name ?? 'Płyta' }} {{ s.length | len: 'bare' }} × {{ s.width | len }}</li> }</ul>
+        <ul>@for (x of p.parts; track $index) { <li class="mono">{{ x.quantity }} × {{ x.name ?? 'Formatka ' + ($index + 1) }} {{ x.length | len: 'bare' }} × {{ x.width | len }}</li> }</ul>
+      </div>
+    </section>
+    @if (result2D(); as r) {
+      <section class="panel">
+        <div class="summary">
+          <span><b class="mono">{{ r.summary.sheets }}</b> płyt</span>
+          <span><b class="mono">{{ r.summary.utilization * 100 | number: '1.1-1' }}%</b> wykorzystania</span>
+          <span><b class="mono">{{ r.summary.parts }}</b> formatek</span>
+          <span class="spacer"></span>
+          <button mat-stroked-button type="button" (click)="details2D()"><mat-icon>list_alt</mat-icon> Szczegóły i lista cięć</button>
+        </div>
+        @for (l of r.sheets; track $index) {
+          <h3>{{ l.name ?? 'Płyta' }} {{ l.length | len: 'bare' }} × {{ l.width | len }} @if (l.count > 1) { — {{ l.count }}× }</h3>
+          <app-sheet-svg [layout]="l" [parts]="p.parts" [showNumbers]="true" [highlighted]="highlighted()" (hover)="highlighted.set($event)" />
+        }
+      </section>
+    } @else {
+      <section class="panel dim">Projekt nie ma jeszcze obliczonego rozkroju.</section>
+    }
+  }
+}

@@ -42,6 +42,10 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
         <button mat-stroked-button type="button" (click)="projects.emit()" [disabled]="busy()">
           <mat-icon>folder_open</mat-icon> Projekty ({{ projectsCount() }})
         </button>
+        <button mat-icon-button type="button" (click)="share.emit()" [matTooltip]="shared() ? 'Udostępniony linkiem' : 'Udostępnij linkiem'"
+          aria-label="Udostępnij" [class.shared]="shared()">
+          <mat-icon>{{ shared() ? 'link' : 'share' }}</mat-icon>
+        </button>
       } @else {
         <button mat-stroked-button type="button" [matMenuTriggerFor]="tpl"><mat-icon>auto_awesome</mat-icon> Szablony</button>
         <mat-menu #tpl="matMenu">
@@ -84,6 +88,7 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
     .save-state--saved mat-icon { color: var(--oc-ok); }
     .save-state--error { color: #f43f5e; }
     .tpl { display: flex; flex-direction: column; line-height: 1.25; }
+    .shared { color: var(--oc-accent-cyan); }
     .tpl .dim { font-size: 0.8rem; }
   `,
 })
@@ -98,6 +103,7 @@ export class EditorHead {
   readonly canRedo = input(false);
   readonly projectsCount = input(0);
   readonly templateNames = input<{ name: string; description: string }[]>([]);
+  readonly shared = input(false);
 
   readonly rename = output<string>();
   readonly undo = output<void>();
@@ -107,4 +113,5 @@ export class EditorHead {
   readonly import = output<void>();
   readonly export = output<void>();
   readonly calculate = output<void>();
+  readonly share = output<void>();
 }

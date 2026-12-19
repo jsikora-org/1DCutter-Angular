@@ -34,6 +34,14 @@ export class SheetApi {
       .pipe(map((l) => ({ ...l, projects: l.projects.map(normalizeSheetProject) })));
   }
 
+  share(id: number): Observable<string> {
+    return this.http.post<{ token: string }>(`${API}/user/sheet-projects/${id}/share`, null).pipe(map((r) => r.token));
+  }
+
+  unshare(id: number): Observable<unknown> {
+    return this.http.delete(`${API}/user/sheet-projects/${id}/share`);
+  }
+
   remove(id: number): Observable<unknown> {
     return this.http.delete(`${API}/user/sheet-projects/${id}`);
   }

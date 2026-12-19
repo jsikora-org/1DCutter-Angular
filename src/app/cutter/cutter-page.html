@@ -5,7 +5,7 @@
   [canUndo]="store.canUndo()" [canRedo]="store.canRedo()" [projectsCount]="store.projects().length"
   [templateNames]="templates" (rename)="store.rename($event)" (undo)="store.undo()" (redo)="store.redo()"
   (projects)="openProjects()" (template)="applyTemplate($event)" (import)="openImport()" (export)="store.exportCuts()"
-  (calculate)="store.calculate()" />
+  (calculate)="store.calculate()" [shared]="!!p.shareToken" (share)="openShare()" />
 
 @if (store.loading() || store.busy()) {
   <mat-progress-bar mode="indeterminate" class="loading" />
@@ -154,6 +154,11 @@
     <h2 class="panel__title">
       <mat-icon>bar_chart</mat-icon> Wyniki
       <span class="spacer"></span>
+      @if (store.results()) {
+        <button mat-button type="button" (click)="openQuote()" matTooltip="Wycena dla klienta (PDF)">
+          <mat-icon>request_quote</mat-icon> Wycena
+        </button>
+      }
       @if (canSettle()) {
         <button mat-button type="button" (click)="settle()" matTooltip="Zdejmij zużyte resztki i dodaj nowe do magazynu">
           <mat-icon>inventory</mat-icon> Rozlicz z magazynem

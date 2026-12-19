@@ -52,6 +52,14 @@ export class Api {
     return this.http.post<Project>(`${API}/user/project`, body).pipe(map(normalizeProject));
   }
 
+  share(id: number): Observable<string> {
+    return this.http.post<{ token: string }>(`${API}/user/project/${id}/share`, null).pipe(map((r) => r.token));
+  }
+
+  unshare(id: number): Observable<unknown> {
+    return this.http.delete(`${API}/user/project/${id}/share`);
+  }
+
   removeProject(id: number): Observable<unknown> {
     return this.http.delete(`${API}/user/project/${id}`);
   }

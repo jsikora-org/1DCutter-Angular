@@ -15,6 +15,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: () => lastMode() },
   { path: '1d', loadComponent: () => import('./cutter/cutter-page').then((m) => m.CutterPage), title: 'Rozkrój 1D – Cutting Optimizer' },
   { path: '2d', loadComponent: () => import('./sheet/sheet-page').then((m) => m.SheetPage), title: 'Rozkrój 2D – Cutting Optimizer' },
+  { path: 'share/:token', loadComponent: () => import('./share/share-page').then((m) => m.SharePage), title: 'Udostępniony projekt – Cutting Optimizer' },
   { path: 'login', loadComponent: () => import('./auth/login-page').then((m) => m.LoginPage), title: 'Logowanie – Cutting Optimizer' },
   { path: 'register', loadComponent: () => import('./auth/register-page').then((m) => m.RegisterPage), title: 'Rejestracja – Cutting Optimizer' },
   { path: '**', redirectTo: '' },
