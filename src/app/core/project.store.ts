@@ -17,7 +17,7 @@ import {
 import { parseResults } from './results';
 
 const OFFLINE_KEY = 'onedcutter-offline-project';
-const SAVE_DEBOUNCE_MS = 800;
+const SAVE_DEBOUNCE_MS = 3000;
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error';
 
@@ -64,6 +64,10 @@ export class ProjectStore {
       this.loggedIn();
       untracked(() => void this.load());
     });
+    // Dłuższy debounce = większe okno na niezapisane zmiany; przy zamknięciu/ukryciu karty zapisujemy od razu.
+    const flushNow = () => void this.flush();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushNow());
+    window.addEventListener('pagehide', flushNow);
   }
 
   // ---------- edycja ----------
