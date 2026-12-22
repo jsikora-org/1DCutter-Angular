@@ -66,6 +66,21 @@
     </section>
   }
 
+  @if (shaped().length > 0) {
+    <section>
+      <h3>{{ 'Kształty do docięcia' | t }}</h3>
+      <p class="dim">{{ 'Z płyty wytnij prostokąt (linia przerywana), potem dotnij kształt. Długość formatki biegnie w poziomie.' | t }}</p>
+      <div class="shapes">
+        @for (s of shaped(); track s.index) {
+          <figure>
+            <app-shape-drawing [outline]="s.outline" [length]="s.length" [width]="s.width" [no]="s.index + 1" [name]="s.name" [color]="color(s.index)" />
+            <figcaption>{{ s.index + 1 }}. {{ s.name }}<br /><span class="mono">{{ s.length | len: 'bare' }} × {{ s.width | len }}</span> · {{ s.quantity }} {{ 'szt.' | t }}</figcaption>
+          </figure>
+        }
+      </div>
+    </section>
+  }
+
   @if (r.unplaced.length > 0) {
     <section>
       <h3>{{ 'Niezmieszczone' | t }}</h3>

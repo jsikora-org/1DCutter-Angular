@@ -6,6 +6,7 @@
       <b>{{ h.name || ('Formatka ' | t) + (h.partIndex + 1) }}</b>
       <span class="mono">{{ h.length | len: 'bare' }} × {{ h.width | len }}</span>
       @if (h.rotated) { <span class="dim">{{ '· obrócona' | t }}</span> }
+      @if (isShaped(h)) { <span class="dim">{{ '· kształt do docięcia z prostokąta' | t }}</span> }
       @if (source(h)?.grain) { <span class="dim">{{ '· słój' | t }}</span> }
       @if (edgeLabel(h)) { <span class="dim">· {{ edgeLabel(h) }}</span> }
       <span class="dim mono">{{ '· x' | t }} {{ h.x | len: 'bare' }}{{ ', y' | t }} {{ h.y | len: 'bare' }}</span>
@@ -49,17 +50,27 @@
     <g class="part" [class.part--dim]="highlighted() !== null && highlighted() !== p.partIndex"
       [class.part--hl]="highlighted() === p.partIndex" [class.part--done]="doneParts()?.has($index)"
       (mouseenter)="enter(p)" (mouseleave)="leave()" (click)="pick.emit(p.partIndex); pickPlaced.emit($index)">
-      <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width" [attr.fill]="color(p.partIndex)"
-        class="part__body" [attr.stroke-width]="stroke()" />
-      @if (source(p)?.grain) {
+      @let shape = shapes()[$index];
+      @if (shape) {
+        <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width" [attr.fill]="color(p.partIndex)"
+          class="part__blank" [attr.stroke]="color(p.partIndex)" [attr.stroke-width]="stroke()" [attr.stroke-dasharray]="stroke() * 5 + ' ' + stroke() * 3" />
+        <polygon [attr.points]="shape.points" [attr.fill]="color(p.partIndex)" class="part__body" [attr.stroke-width]="stroke()" />
+        @if (source(p)?.grain) {
+          <polygon [attr.points]="shape.points" [attr.fill]="'url(#' + id + (p.rotated ? '-grain-r' : '-grain') + ')'" class="part__grain" />
+        }
+      } @else {
+        <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width" [attr.fill]="color(p.partIndex)"
+          class="part__body" [attr.stroke-width]="stroke()" />
+      }
+      @if (!shape && source(p)?.grain) {
         <rect [attr.x]="p.x" [attr.y]="p.y" [attr.width]="p.length" [attr.height]="p.width"
           [attr.fill]="'url(#' + id + (p.rotated ? '-grain-r' : '-grain') + ')'" class="part__grain" />
       }
-      @for (e of edges(p); track $index) {
+      @for (e of edges(p, shape?.outline); track $index) {
         <line [attr.x1]="e.x1" [attr.y1]="e.y1" [attr.x2]="e.x2" [attr.y2]="e.y2" class="part__edge" [attr.stroke-width]="stroke() * 2.5" />
       }
       @if (showNumbers() && labelFits(p)) {
-        <text [attr.x]="p.x + p.length / 2" [attr.y]="p.y + p.width / 2" [attr.font-size]="fontSize()" class="part__label"
+        <text [attr.x]="shape?.label?.[0] ?? p.x + p.length / 2" [attr.y]="shape?.label?.[1] ?? p.y + p.width / 2" [attr.font-size]="fontSize()" class="part__label"
           dominant-baseline="central" text-anchor="middle">{{ p.partIndex + 1 }}</text>
       }
       <title>{{ p.name || ('Formatka ' | t) + (p.partIndex + 1) }}: {{ p.length | len: 'bare' }} × {{ p.width | len }}</title>

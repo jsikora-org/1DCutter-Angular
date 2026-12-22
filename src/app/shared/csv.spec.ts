@@ -11,6 +11,7 @@ import {
   parseNumber,
   toCsv,
 } from './csv';
+import { formatShape } from './shape';
 
 describe('parseCsv', () => {
   it('wykrywa średnik, przecinek i tabulator', () => {
@@ -104,5 +105,21 @@ describe('eksport -> import (round trip)', () => {
       { name: 'Bok; lewy', length: 720.5, width: 560, thickness: 18, quantity: 2, material: 'Biała', grain: true },
       { name: 'Półka', length: 562, width: 520, thickness: null, quantity: 3, material: null, grain: false },
     ]);
+  });
+
+  it('kształt z pliku woodworks trafia do formatki, a niepasujący jest zgłaszany', () => {
+    const rows = parseCsv(
+      '\uFEFFnazwa;dlugosc;szerokosc;grubosc;ilosc;material;sloj;ksztalt\r\n' +
+        'Wieniec;500;600;18;1;Biała;;0x600 0x0 300x0 500x200 500x600\r\nBok;720;560;18;2;Biała;;\r\nZły;500;600;18;1;Biała;;0x0 400x0 0x600\r\nStary;5;6',
+    );
+    const mapping = guessMapping(rows, FIELDS_2D, true);
+    expect(mapping[7]).toBe('shape');
+    const r = applyMapping(rows, mapping, true, FIELDS_2D);
+    expect(r.rows.map((x) => x.outline?.length)).toEqual([5, undefined, undefined, undefined]);
+    expect(r.badShapes).toEqual([4]);
+    expect(r.skipped).toEqual([]);
+    const csv = toCsv(EXPORT_HEADER_2D, [['Wieniec', 500, 600, 18, 1, 'Biała', false, formatShape(r.rows[0].outline)]]);
+    const again = parseCsv(csv);
+    expect(applyMapping(again, guessMapping(again, FIELDS_2D, true), true, FIELDS_2D).rows[0]).toEqual(r.rows[0]);
   });
 });

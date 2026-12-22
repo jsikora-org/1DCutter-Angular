@@ -26,7 +26,8 @@ import { ImportDialog, ImportDialogData, ImportDialogResult } from '../shared/im
 import { enterToNextRow, tabularPaste } from '../shared/quick-entry';
 import { SHEET_TEMPLATES } from '../shared/templates';
 import { EdgePicker } from './edge-picker';
-import { ANON_MAX_PARTS, ANON_MAX_SHEETS, FirstCut, MAX_SHEET_PROJECTS, SheetProject, partColor } from './models';
+import { ANON_MAX_PARTS, ANON_MAX_SHEETS, FirstCut, MAX_SHEET_PROJECTS, Part, SheetProject, partColor } from './models';
+import { shapeMismatch, svgPoints } from '../shared/shape';
 import { SheetResults } from './sheet-results';
 import { SheetStore } from './sheet.store';
 import { TPipe, t } from '../core/i18n';
@@ -87,6 +88,19 @@ export class SheetPage {
 
   protected color(i: number): string {
     return partColor(i);
+  }
+
+  protected mismatch(p: Part): boolean {
+    return shapeMismatch(p);
+  }
+
+  protected shapePoints(p: Part): string {
+    return svgPoints(p.outline ?? []);
+  }
+
+  protected shapeBox(p: Part): string {
+    const o = p.outline ?? [];
+    return `0 0 ${Math.max(...o.map((c) => c[0]))} ${Math.max(...o.map((c) => c[1]))}`;
   }
 
   protected toggleMaterials(): void {

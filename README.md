@@ -27,14 +27,20 @@ Live: https://cutter.jsikora.uk/
   polski tekst jest kluczem).
 - 1D: **cięcia pod kątem** (kąty przy odcinkach, skośne końce na wizualizacji).
 
-## Format CSV (eksport, propozycja kontraktu dla woodworks)
+## Format CSV (eksport i kontrakt z woodworks)
 
 UTF-8 z BOM, separator `;`, przecinek dziesiętny:
 
 ```
-nazwa;dlugosc;szerokosc;grubosc;ilosc;material;sloj
-Bok;720;560;18;2;Biała;tak
+nazwa;dlugosc;szerokosc;grubosc;ilosc;material;sloj;ksztalt
+Bok;720;560;18;2;Biała;tak;
+Wieniec;500;600;18;1;Biała;;0x600 0x0 300x0 500x200 500x600
 ```
+
+`ksztalt` (opcjonalna) opisuje formatkę, która nie jest prostokątem: kolejne narożniki `dlugoscxszerokosc` w tej samej
+jednostce co wymiary, rozdzielone spacjami, mierzone od rogu prostokąta dlugosc × szerokosc. Kształt musi sięgać wszystkich
+czterech boków tego prostokąta. Optymalizator układa prostokąt, a kształt docina się po rozkroju. Wykorzystanie płyty i metry
+okleiny też są liczone z prostokąta.
 
 Import przyjmuje też inne układy (`,`/tab, nagłówki PL/EN jak `width;height;thickness;count;material`,
 pliki bez nagłówka) — kolumny mapuje się w dialogu, mapowanie jest zapamiętywane dla danego nagłówka.

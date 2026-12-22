@@ -8,6 +8,8 @@ import { PrintService } from '../shared/print.service';
 import { PlacedPart, Result2D, SheetLayout, SheetProject, partColor } from './models';
 import { SheetSvg } from './sheet-svg';
 import { TPipe, t } from '../core/i18n';
+import { shapeOf } from '../shared/shape';
+import { ShapeDrawing } from './shape-drawing';
 
 interface PartGroup {
   partIndex: number;
@@ -33,7 +35,7 @@ export function groupParts(parts: PlacedPart[]): PartGroup[] {
 /** Szczegóły 2D: każda płyta z podglądem, listą formatek i kolejnością cięć — w dialogu i na wydruku. */
 @Component({
   selector: 'app-sheet-details',
-  imports: [TPipe, DatePipe, DecimalPipe, SheetSvg, ...UNIT_PIPES],
+  imports: [TPipe, DatePipe, DecimalPipe, SheetSvg, ShapeDrawing, ...UNIT_PIPES],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './sheet-details.html',
   styleUrl: './sheet-details.scss',
@@ -52,6 +54,15 @@ export class SheetDetails {
       const first = n;
       n += s.count;
       return first;
+    });
+  });
+
+  /** Ułożone formatki, które po rozcięciu płyty trzeba jeszcze dociąć do kształtu. */
+  protected readonly shaped = computed(() => {
+    const placed = new Set(this.result().sheets.flatMap((s) => s.parts.map((p) => p.partIndex)));
+    return this.project().parts.flatMap((p, index) => {
+      const outline = shapeOf(p);
+      return outline && placed.has(index) ? [{ index, outline, name: p.name || t('Formatka {0}', index + 1), length: p.length!, width: p.width!, quantity: p.quantity }] : [];
     });
   });
 

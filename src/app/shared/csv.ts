@@ -2,10 +2,13 @@
  * Import/eksport list formatek (CSV/TXT, wklejka z Excela). Kontrakt z woodworks nie jest jeszcze ustalony,
  * więc import jest tolerancyjny: wykrywa separator, nagłówek, cudzysłowy, BOM i przecinek dziesiętny,
  * a kolumny mapuje po nazwach (PL/EN) albo po pozycji. Eksport: domyślny format aplikacji
- * `nazwa;dlugosc;szerokosc;grubosc;ilosc;material;sloj` (UTF-8 z BOM, `;`, przecinek — otwiera się w Excelu).
+ * `nazwa;dlugosc;szerokosc;grubosc;ilosc;material;sloj;ksztalt` (UTF-8 z BOM, `;`, przecinek — otwiera się w Excelu).
+ * ksztalt = narożniki formatki, która nie jest prostokątem (patrz shape.ts), puste = prostokąt.
  */
+import { Outline, outlineFits, parseShape } from './shape';
 
-export type FieldId = 'name' | 'length' | 'width' | 'thickness' | 'quantity' | 'material' | 'grain' | 'rotate';
+
+export type FieldId = 'name' | 'length' | 'width' | 'thickness' | 'quantity' | 'material' | 'grain' | 'rotate' | 'shape';
 
 export interface FieldDef {
   id: FieldId;
@@ -28,6 +31,7 @@ export const FIELDS_2D: readonly FieldDef[] = [
   { id: 'material', label: 'Materiał' },
   { id: 'grain', label: 'Słój (bez obrotu)' },
   { id: 'rotate', label: 'Obrót dozwolony' },
+  { id: 'shape', label: 'Kształt (narożniki)' },
 ];
 
 /** Kolumna -> pole (albo null = pomiń). */
@@ -41,12 +45,16 @@ export interface ImportedRow {
   quantity: number;
   material: string | null;
   grain: boolean;
+  /** Tylko dla formatek, które nie są prostokątem. */
+  outline?: Outline;
 }
 
 export interface ImportResult {
   rows: ImportedRow[];
   /** Numery wierszy (1-based, jak w pliku) z problemami. */
   skipped: { line: number; reason: string }[];
+  /** Wiersze wczytane jako prostokąt, bo ich kształt jest niepoprawny albo nie pasuje do wymiarów. */
+  badShapes: number[];
 }
 
 const SYNONYMS: Record<FieldId, string[]> = {
@@ -58,6 +66,7 @@ const SYNONYMS: Record<FieldId, string[]> = {
   material: ['material', 'plyta', 'dekor', 'kolor', 'board'],
   grain: ['sloj', 'slojel', 'grain', 'usloj', 'kierunek'],
   rotate: ['obrot', 'rotate', 'rotation', 'rot', 'obracaj'],
+  shape: ['ksztalt', 'shape', 'outline', 'obrys', 'kontur', 'naroza', 'narozniki'],
 };
 
 // ------------------------------------------------------------------ parsowanie
@@ -227,6 +236,7 @@ export function guessMapping(rows: string[][], fields: readonly FieldDef[], head
 export function applyMapping(rows: string[][], mapping: Mapping, header: boolean, fields: readonly FieldDef[]): ImportResult {
   const out: ImportedRow[] = [];
   const skipped: { line: number; reason: string }[] = [];
+  const badShapes: number[] = [];
   const col = (f: FieldId) => mapping.indexOf(f);
   const needsWidth = fields.some((f) => f.id === 'width' && f.required);
   rows.forEach((r, idx) => {
@@ -251,6 +261,10 @@ export function applyMapping(rows: string[][], mapping: Mapping, header: boolean
     }
     const grain = parseBool(get('grain'));
     const rotate = parseBool(get('rotate'));
+    const shape = get('shape')?.trim();
+    const outline = shape ? parseShape(shape) : null;
+    const fits = outline !== null && outlineFits(outline, length, width);
+    if (shape && !fits) badShapes.push(line);
     out.push({
       name: get('name')?.trim() || null,
       length,
@@ -259,9 +273,10 @@ export function applyMapping(rows: string[][], mapping: Mapping, header: boolean
       quantity,
       material: get('material')?.trim() || null,
       grain: grain ?? (rotate === null ? false : !rotate),
+      ...(fits ? { outline } : {}),
     });
   });
-  return { rows: out, skipped };
+  return { rows: out, skipped, badShapes };
 }
 
 // ------------------------------------------------------------------ zapamiętane mapowania
@@ -292,7 +307,7 @@ export function loadProfile(header: string[]): Mapping | null {
 
 // ------------------------------------------------------------------ eksport
 
-export const EXPORT_HEADER_2D = ['nazwa', 'dlugosc', 'szerokosc', 'grubosc', 'ilosc', 'material', 'sloj'];
+export const EXPORT_HEADER_2D = ['nazwa', 'dlugosc', 'szerokosc', 'grubosc', 'ilosc', 'material', 'sloj', 'ksztalt'];
 export const EXPORT_HEADER_1D = ['nazwa', 'dlugosc', 'ilosc'];
 
 export function toCsv(header: string[], rows: (string | number | boolean | null | undefined)[][]): string {

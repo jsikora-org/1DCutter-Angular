@@ -5,6 +5,7 @@ import { errorMessage } from '../core/api';
 import { AuthService } from '../core/auth.service';
 import { ProjectStore } from '../core/project.store';
 import { EXPORT_HEADER_2D, ImportedRow, downloadText, safeFileName, toCsv } from '../shared/csv';
+import { formatShape, shapeOf } from '../shared/shape';
 import { History } from '../shared/history';
 import { SaveRegistry } from '../shared/save-registry';
 import { WorkshopProgress, parseProgress } from '../workshop/progress';
@@ -143,6 +144,7 @@ export class SheetStore {
       material: r.material,
       quantity: r.quantity,
       grain: r.grain,
+      ...(r.outline ? { outline: r.outline } : {}),
     }));
     let added = 0;
     this.update((p) => {
@@ -158,7 +160,7 @@ export class SheetStore {
 
   exportParts(): void {
     const p = this.project();
-    const rows = p.parts.map((x) => [x.name, x.length, x.width, x.thickness, x.quantity, x.material, x.grain]);
+    const rows = p.parts.map((x) => [x.name, x.length, x.width, x.thickness, x.quantity, x.material, x.grain, formatShape(shapeOf(x))]);
     downloadText(`formatki-${safeFileName(p.projectName)}.csv`, toCsv(EXPORT_HEADER_2D, rows));
   }
 

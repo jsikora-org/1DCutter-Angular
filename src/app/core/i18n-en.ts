@@ -1,6 +1,16 @@
 /* eslint-disable */
 // Słownik EN — klucz to tekst polski (patrz i18n.ts). Generowany z kluczy w szablonach i kodzie.
 export const EN: Record<string, string> = {
+  "Kształt (narożniki)": "Shape (corners)",
+  "· z kształtem innym niż prostokąt:": "· non-rectangular:",
+  "· kształt nie pasuje do wymiarów, wczytam prostokąt, wiersze:": "· shape does not match the dimensions, importing a rectangle, rows:",
+  "· kształt do docięcia z prostokąta": "· shape, cut from the rectangle",
+  "Kształty do docięcia": "Shapes to cut",
+  "Z płyty wytnij prostokąt (linia przerywana), potem dotnij kształt. Długość formatki biegnie w poziomie.": "Cut the rectangle (dashed line) from the sheet first, then cut the shape. The part length runs horizontally.",
+  "Kształt nie pasuje do zmienionych wymiarów, liczę prostokąt. Przywróć wymiar albo usuń kształt w menu.": "The shape does not match the changed dimensions, using a rectangle. Restore the dimension or remove the shape in the menu.",
+  "Kształt inny niż prostokąt: wycinany z prostokąta o tych wymiarach": "Not a rectangle: cut from a rectangle of these dimensions",
+  "Usuń kształt (zostaw prostokąt)": "Remove shape (keep the rectangle)",
+  "Nieprawidłowy kształt formatki.": "Invalid part shape.",
   " formatek łącznie.": " parts in total.",
   " pozycje": " items",
   " pozycji": " items",

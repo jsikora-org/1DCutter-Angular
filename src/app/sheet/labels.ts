@@ -3,15 +3,19 @@ import { UnitService } from '../core/units';
 import qrcode from 'qrcode-generator';
 import { Part, Result2D, SheetProject, partColor } from './models';
 import { t } from '../core/i18n';
+import { Outline, Point, placeOutline, shapeOf, sideSegments, svgPoints } from '../shared/shape';
 
 interface Label {
   no: string;
   name: string;
   dims: string;
-  edges: Pick<Part, 'edgeL1' | 'edgeL2' | 'edgeW1' | 'edgeW2'>;
+  /** Oklejane krawędzie na rysunku (na kształcie tylko te fragmenty boków, które zostają). */
+  edges: [Point, Point][];
   sheet: string;
   material: string;
   color: string;
+  /** Kształt wpisany w ramkę rysunku (null = prostokąt). */
+  shape: string | null;
   qr: string;
 }
 
@@ -31,11 +35,11 @@ interface Label {
             <div class="label__dims">{{ l.dims }}</div>
             <div class="label__meta">{{ l.sheet }}@if (l.material) { · {{ l.material }} }</div>
             <svg viewBox="0 0 30 18" class="label__edges" aria-hidden="true">
-              <rect x="3" y="3" width="24" height="12" fill="none" stroke="#999" stroke-width="0.6" />
-              @if (l.edges.edgeL1) { <line x1="3" y1="3" x2="27" y2="3" stroke="#000" stroke-width="2" /> }
-              @if (l.edges.edgeL2) { <line x1="3" y1="15" x2="27" y2="15" stroke="#000" stroke-width="2" /> }
-              @if (l.edges.edgeW1) { <line x1="3" y1="3" x2="3" y2="15" stroke="#000" stroke-width="2" /> }
-              @if (l.edges.edgeW2) { <line x1="27" y1="3" x2="27" y2="15" stroke="#000" stroke-width="2" /> }
+              <rect x="3" y="3" width="24" height="12" fill="none" stroke="#999" stroke-width="0.6" [attr.stroke-dasharray]="l.shape ? 1 : null" />
+              @if (l.shape) { <polygon [attr.points]="l.shape" fill="#ddd" stroke="#000" stroke-width="0.6" /> }
+              @for (e of l.edges; track $index) {
+                <line [attr.x1]="e[0][0]" [attr.y1]="e[0][1]" [attr.x2]="e[1][0]" [attr.y2]="e[1][1]" stroke="#000" stroke-width="2" />
+              }
             </svg>
           </div>
           <img class="label__qr" [src]="l.qr" alt="" />
@@ -70,6 +74,7 @@ export class SheetLabels {
       for (let k = 0; k < layout.count; k++, sheetNo++) {
         for (const p of layout.parts) {
           const src = parts[p.partIndex];
+          const own = shapeOf(src);
           const name = p.name || t('Formatka {0}', p.partIndex + 1);
           const len = Math.max(p.length, p.width);
           const wid = Math.min(p.length, p.width);
@@ -78,10 +83,11 @@ export class SheetLabels {
             no: `#${p.partIndex + 1}`,
             name,
             dims: `${this.units.format(src?.length ?? len, true)} × ${this.units.format(src?.width ?? wid)}`,
-            edges: src ?? { edgeL1: false, edgeL2: false, edgeW1: false, edgeW2: false },
+            edges: src ? edgeLines(src, own) : [],
             sheet: t('płyta {0}', sheetNo),
             material: [src?.material, src?.thickness ? this.units.format(src.thickness) : null].filter(Boolean).join(' '),
             color: partColor(p.partIndex),
+            shape: own ? svgPoints(placeOutline(own, { length: src.length!, width: src.width! }, FRAME)) : null,
             qr: qrDataUrl(code),
           });
         }
@@ -89,6 +95,20 @@ export class SheetLabels {
     }
     return out;
   });
+}
+
+const FRAME = { x: 3, y: 3, length: 24, width: 12, rotated: false };
+
+function edgeLines(p: Part, shape: Outline | null): [Point, Point][] {
+  const length = p.length ?? 1;
+  const width = p.width ?? 1;
+  const o: Outline = shape ?? [[0, 0], [length, 0], [length, width], [0, width]];
+  return [
+    ...(p.edgeL1 ? sideSegments(o, 1, 0) : []),
+    ...(p.edgeL2 ? sideSegments(o, 1, width) : []),
+    ...(p.edgeW1 ? sideSegments(o, 0, 0) : []),
+    ...(p.edgeW2 ? sideSegments(o, 0, length) : []),
+  ].map((s) => placeOutline(s, { length, width }, FRAME) as [Point, Point]);
 }
 
 function qrDataUrl(text: string): string {

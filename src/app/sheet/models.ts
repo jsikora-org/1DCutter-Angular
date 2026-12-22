@@ -1,4 +1,5 @@
 import { Metrics } from '../shared/calc-history';
+import { Outline } from '../shared/shape';
 import { t } from '../core/i18n';
 
 /** Rozkrój 2D — kształty zgodne z Model2D w backendzie. Wymiary w mm; długość = oś X (wzdłuż słoju). */
@@ -32,6 +33,8 @@ export interface Part {
   edgeL2: boolean;
   edgeW1: boolean;
   edgeW2: boolean;
+  /** Narożniki formatki, która nie jest prostokątem (długość × szerokość = prostokąt, z którego się ją wycina). */
+  outline?: Outline | null;
 }
 
 export type FirstCut = 'AUTO' | 'LENGTH' | 'WIDTH';

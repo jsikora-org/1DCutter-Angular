@@ -89,7 +89,16 @@
         @for (x of p.parts; track $index; let i = $index) {
           <div class="row row--part" [class.row--mat]="showMaterials()" [class.row--hl]="store.highlighted() === i" [attr.data-row]="i"
             (keydown.enter)="enter($event, i, p.parts.length, 'part')" (mouseenter)="store.highlighted.set(i)" (mouseleave)="store.highlighted.set(null)">
-            <span class="swatch" [style.background]="color(i)">{{ i + 1 }}</span>
+            @if (x.outline) {
+              <span class="swatch swatch--shape" [class.swatch--warn]="mismatch(x)" [title]="mismatch(x)
+                ? ('Kształt nie pasuje do zmienionych wymiarów, liczę prostokąt. Przywróć wymiar albo usuń kształt w menu.' | t)
+                : ('Kształt inny niż prostokąt: wycinany z prostokąta o tych wymiarach' | t)">
+                <svg [attr.viewBox]="shapeBox(x)" aria-hidden="true"><polygon [attr.points]="shapePoints(x)" [attr.fill]="color(i)" /></svg>
+                <b>{{ i + 1 }}</b>
+              </span>
+            } @else {
+              <span class="swatch" [style.background]="color(i)">{{ i + 1 }}</span>
+            }
             <input class="cell" [value]="x.name ?? ''" (input)="store.updatePart(i, { name: text($event) })" [placeholder]="('Formatka ' | t) + (i + 1)" [attr.aria-label]="'Nazwa formatki' | t" />
             <input class="cell mono" inputmode="decimal" [ocNum]="x.length" [ocLength]="true" (ocNumChange)="store.updatePart(i, { length: $event })" [attr.aria-label]="'Długość formatki' | t" />
             <input class="cell mono" inputmode="decimal" [ocNum]="x.width" [ocLength]="true" (ocNumChange)="store.updatePart(i, { width: $event })" [attr.aria-label]="'Szerokość formatki' | t" />
@@ -108,6 +117,9 @@
             </button>
             <mat-menu #rowMenu="matMenu">
               <button mat-menu-item type="button" (click)="store.duplicatePart(i)" [disabled]="!store.canAddPart()"><mat-icon>content_copy</mat-icon> {{ 'Duplikuj' | t }}</button>
+              @if (x.outline) {
+                <button mat-menu-item type="button" (click)="store.updatePart(i, { outline: null })"><mat-icon>crop_square</mat-icon> {{ 'Usuń kształt (zostaw prostokąt)' | t }}</button>
+              }
               <button mat-menu-item type="button" (click)="store.removePart(i)" [disabled]="p.parts.length === 1"><mat-icon>delete_outline</mat-icon> {{ 'Usuń' | t }}</button>
             </mat-menu>
           </div>

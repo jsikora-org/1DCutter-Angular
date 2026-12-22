@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API, num } from '../core/api';
+import { normalizeOutline } from '../shared/shape';
 import { FirstCut, Part, Result2D, Sheet, SheetProject, defaultOptions } from './models';
 
 export interface SheetProjectList {
@@ -78,7 +79,9 @@ export function normalizeSheetProject(p: Partial<SheetProject>): SheetProject {
       }),
     ),
     parts: (p.parts ?? []).map(
-      (x: Partial<Part>): Part => ({
+      (x: Partial<Part>): Part => {
+        const outline = normalizeOutline(x.outline);
+        return {
         name: str(x.name),
         length: num(x.length),
         width: num(x.width),
@@ -90,7 +93,9 @@ export function normalizeSheetProject(p: Partial<SheetProject>): SheetProject {
         edgeL2: !!x.edgeL2,
         edgeW1: !!x.edgeW1,
         edgeW2: !!x.edgeW2,
-      }),
+        ...(outline ? { outline } : {}),
+        };
+      },
     ),
     options: {
       kerf: num(o.kerf) ?? d.kerf,

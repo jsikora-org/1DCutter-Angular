@@ -15,6 +15,7 @@ import {
   parseCsv,
   saveProfile,
 } from './csv';
+import { Point } from './shape';
 import { UNITS, Unit } from '../core/units';
 import { TPipe } from '../core/i18n';
 
@@ -61,8 +62,10 @@ export class ImportDialog {
     const f = UNITS.find((u) => u.id === this.fileUnit())!.factor;
     if (f === 1) return r;
     const mm = (v: number | null) => (v === null ? null : Math.round(v * f * 1000) / 1000);
-    return { ...r, rows: r.rows.map((x) => ({ ...x, length: mm(x.length)!, width: mm(x.width), thickness: mm(x.thickness) })) };
+    return { ...r, rows: r.rows.map((x) => ({ ...x, length: mm(x.length)!, width: mm(x.width), thickness: mm(x.thickness),
+      ...(x.outline ? { outline: x.outline.map(([a, b]): Point => [mm(a)!, mm(b)!]) } : {}) })) };
   });
+  protected readonly shaped = computed(() => this.result().rows.filter((r) => r.outline).length);
   protected readonly missingRequired = computed(() =>
     this.data.fields.filter((f) => f.required && !this.mapping().includes(f.id)).map((f) => f.label),
   );

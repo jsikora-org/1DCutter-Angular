@@ -68,6 +68,12 @@
             @if (result().skipped.length > 5) { … }
           </span>
         }
+        @if (shaped() > 0) {
+          <span class="dim">{{ '· z kształtem innym niż prostokąt:' | t }} {{ shaped() }}</span>
+        }
+        @if (result().badShapes.length > 0) {
+          <span class="error">{{ '· kształt nie pasuje do wymiarów, wczytam prostokąt, wiersze:' | t }} {{ result().badShapes.slice(0, 8).join(', ') }}</span>
+        }
       }
     </p>
   }
